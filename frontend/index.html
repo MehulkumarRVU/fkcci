@@ -4,9 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PocketCoach AI - Real-Time Sports Technique Coach</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body class="landing-page">
     <!-- Navigation -->
     <nav class="navbar">
         <div class="container">
@@ -189,6 +192,12 @@
         </div>
     </footer>
 
+    <script>
+        const landingNav = document.querySelector('.navbar');
+        const updateLandingNav = () => landingNav.classList.toggle('scrolled', window.scrollY > 12);
+        window.addEventListener('scroll', updateLandingNav, { passive: true });
+        updateLandingNav();
+    </script>
     <script src="js/app.js"></script>
 </body>
 </html>
