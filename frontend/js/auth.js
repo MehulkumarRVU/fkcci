@@ -1,6 +1,5 @@
 // PocketCoach AI - Authentication Module
-const API_URL = 'http://localhost:8080';
-
+const API_URL = 'https://pocketcoach-ai-backend.onrender.com';
 // Toggle between login and signup forms
 const showSignupLink = document.getElementById('showSignupLink');
 const showLoginLink = document.getElementById('showLoginLink');
