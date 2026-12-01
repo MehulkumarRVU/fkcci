@@ -1,6 +1,5 @@
 // PocketCoach AI - Session Management Module
-const API_URL = 'http://localhost:8080';
-
+const API_URL = 'https://pocketcoach-ai-backend.onrender.com';
 // Check authentication
 const token = localStorage.getItem('token');
 if (!token) {
