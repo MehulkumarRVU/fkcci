@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 import base64
 import hashlib
-import os
 import hmac
+import os
 import secrets
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -21,10 +21,10 @@ except ImportError:
 
 # Security Configuration
 SECRET_KEY = os.environ.get("SECRET_KEY")
-
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable is not configured")
-    ALGORITHM = "HS256"
+
+ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = 7
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 
