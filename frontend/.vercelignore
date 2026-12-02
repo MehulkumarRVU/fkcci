@@ -1,0 +1,2 @@
+# Local development helper only; keep Vercel from treating the site as a Python app
+serve.py
