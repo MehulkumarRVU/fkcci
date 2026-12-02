@@ -3,8 +3,9 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from app.database import init_database
+from app.database import SessionLocal, init_database
 from app.routes import auth_router, sessions_router, skills_router, analysis_router, analytics_router
+from app.routes.skills import seed_skills
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -33,6 +34,12 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     init_database()
+    # Make sure the default skill library exists (no-op if already seeded)
+    db = SessionLocal()
+    try:
+        await seed_skills(db)
+    finally:
+        db.close()
     print("Database initialized successfully")
     print("PocketCoach AI backend is running")
 
