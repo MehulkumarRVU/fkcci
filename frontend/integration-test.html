@@ -115,6 +115,7 @@
         </div>
     </div>
 
+    <script src="js/config.js"></script>
     <script src="js/pose-detection.js"></script>
     <script src="js/sports-analyzer.js"></script>
     <script>
@@ -272,7 +273,7 @@
                     visibility: lm.visibility
                 }));
 
-                const response = await fetch('http://localhost:8080/api/analysis/realtime-feedback', {
+                const response = await fetch(`${window.POCKETCOACH_API_URL}/api/analysis/realtime-feedback`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

@@ -1,5 +1,5 @@
 // Admin Dashboard JavaScript
-const API_BASE_URL = 'https://pocketcoach-ai-backend.onrender.com/api';
+const API_BASE_URL = `${window.POCKETCOACH_API_URL}/api`;
 let currentCoach = null;
 let coachAthletes = [];
 

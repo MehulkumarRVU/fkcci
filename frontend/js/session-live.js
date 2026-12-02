@@ -1,5 +1,6 @@
 // PocketCoach AI - Live Session Module
-const API_URL = 'https://pocketcoach-ai-backend.onrender.com';
+const API_URL = window.POCKETCOACH_API_URL;
+
 const token = localStorage.getItem('token');
 if (!token) {
     window.location.href = 'login.html';

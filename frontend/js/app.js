@@ -1,5 +1,6 @@
 // PocketCoach AI - Main Application Logic
-const API_URL = 'https://pocketcoach-ai-backend.onrender.com';
+const API_URL = window.POCKETCOACH_API_URL;
+
 // Helper function to check authentication
 function isAuthenticated() {
     return localStorage.getItem('token') !== null;

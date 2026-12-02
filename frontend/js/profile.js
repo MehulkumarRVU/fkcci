@@ -1,5 +1,6 @@
 // PocketCoach AI - Profile Management Module
-const API_URL = 'https://pocketcoach-ai-backend.onrender.com';
+const API_URL = window.POCKETCOACH_API_URL;
+
 // Check authentication
 const token = localStorage.getItem('token');
 if (!token) {
