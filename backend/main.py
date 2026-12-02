@@ -64,10 +64,13 @@ app = FastAPI(
 app.add_middleware(RateLimitMiddleware)
 
 # CORS Configuration
+# The frontend authenticates with Bearer tokens and never sends cookies, so
+# credentials are not needed. Starlette rejects every origin when "*" is combined
+# with allow_credentials=True, which blocked all requests from the hosted frontend.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ALLOWED_ORIGINS,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -102,8 +105,7 @@ async def root():
 async def health_check():
     return {
         "status": "healthy",
-        "service": "PocketCoach AI Backend",
-        "port": 8080
+        "service": "PocketCoach AI Backend"
     }
 
 
@@ -192,4 +194,4 @@ async def request_correlation_logging(request: Request, call_next):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8080")), reload=True)

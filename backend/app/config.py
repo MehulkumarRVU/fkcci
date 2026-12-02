@@ -1,6 +1,6 @@
-from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List, Optional
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from typing import Annotated, List, Optional
 
 DEFAULT_SECRET_KEY = "your-secret-key-change-in-production-use-env-variable"
 
@@ -29,10 +29,19 @@ class Settings(BaseSettings):
     RATE_LIMIT_REQUESTS: int = Field(60)
     RATE_LIMIT_WINDOW_SECONDS: int = Field(60)
     RATE_LIMIT_KEY_PREFIX: str = Field("pocketcoach:rl")
-    REDIS_URL: Optional[str] = Field("redis://redis:6379/0")
+    # Unset by default: rate limiting falls back to in-memory. Docker Compose,
+    # CI and .env.example set REDIS_URL explicitly.
+    REDIS_URL: Optional[str] = Field(None)
     REDIS_CONNECT_TIMEOUT_SECONDS: float = Field(1.0, gt=0)
     REDIS_RETRY_INTERVAL_SECONDS: float = Field(5.0, gt=0)
-    CORS_ALLOWED_ORIGINS: List[str] = Field(default_factory=lambda: ["*"])
+    # Comma-separated list, e.g. "https://fkcci.vercel.app,http://localhost:3000".
+    # NoDecode stops pydantic-settings from parsing the env value as JSON, which
+    # made any comma-separated value crash the app at startup. CORS_ORIGINS is
+    # accepted as an alternative name.
+    CORS_ALLOWED_ORIGINS: Annotated[List[str], NoDecode] = Field(
+        default_factory=lambda: ["*"],
+        validation_alias=AliasChoices("CORS_ALLOWED_ORIGINS", "CORS_ORIGINS"),
+    )
     ENV: str = Field("development")
 
     # Password reset delivery is disabled when SMTP is not configured; reset
@@ -50,6 +59,14 @@ class Settings(BaseSettings):
     def split_cors_origins(cls, v):
         if isinstance(v, str):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def normalize_postgres_scheme(cls, v: str) -> str:
+        # Render/Heroku may hand out "postgres://" URLs, which SQLAlchemy 2.x rejects.
+        if v.startswith("postgres://"):
+            return "postgresql://" + v[len("postgres://"):]
         return v
 
     @field_validator("SECRET_KEY")
@@ -77,4 +94,14 @@ def validate_production_security(config: Settings) -> None:
     if not config.SMTP_HOST or not config.SMTP_FROM_EMAIL:
         raise RuntimeError(
             "Production requires SMTP_HOST and SMTP_FROM_EMAIL for password-reset delivery."
+        )
+
+    if not config.SMTP_USE_TLS and config.SMTP_PORT != 465:
+        raise RuntimeError(
+            "Production requires encrypted SMTP: enable SMTP_USE_TLS or use port 465."
+        )
+
+    if bool(config.SMTP_USERNAME) != bool(config.SMTP_PASSWORD):
+        raise RuntimeError(
+            "SMTP_USERNAME and SMTP_PASSWORD must be configured together."
         )
