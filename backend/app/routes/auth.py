@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import base64
 import hashlib
 import hmac
+import os
 import secrets
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -19,7 +20,7 @@ except ImportError:
     bcrypt = None
 
 # Security Configuration
-SECRET_KEY = "your-secret-key-change-in-production-use-env-variable"
+SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production-use-env-variable")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = 7
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")

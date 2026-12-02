@@ -152,13 +152,15 @@ async def update_session(
             detail="Not authorized to update this session"
         )
     
+    was_completed = session.is_completed
+
     # Update fields
     update_data = session_update.dict(exclude_unset=True)
     for key, value in update_data.items():
         setattr(session, key, value)
     
-    # If session is completed, update athlete stats
-    if session_update.is_completed and not session.is_completed:
+    # If session was just completed, update athlete stats
+    if session_update.is_completed and not was_completed:
         current_athlete.total_sessions += 1
         
         # Update performance rating (weighted average)

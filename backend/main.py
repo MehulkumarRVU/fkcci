@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -12,10 +14,17 @@ app = FastAPI(
 )
 
 # CORS Configuration
+# The frontend authenticates with a Bearer token (no cookies), so credentials are
+# not needed. Starlette rejects every origin when allow_origins=["*"] is combined
+# with allow_credentials=True, which broke all browser calls from the hosted frontend.
+# Set CORS_ORIGINS to a comma-separated list (e.g. https://your-app.vercel.app)
+# to restrict access; it defaults to allowing any origin.
+cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify exact origins
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -24,8 +33,8 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     init_database()
-    print("✅ Database initialized successfully")
-    print("🚀 PocketCoach AI backend is running on http://localhost:8080")
+    print("Database initialized successfully")
+    print("PocketCoach AI backend is running")
 
 # Include routers
 app.include_router(auth_router)
@@ -50,10 +59,9 @@ async def root():
 async def health_check():
     return {
         "status": "healthy",
-        "service": "PocketCoach AI Backend",
-        "port": 8080
+        "service": "PocketCoach AI Backend"
     }
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8080")), reload=True)
