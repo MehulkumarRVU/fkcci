@@ -1,5 +1,5 @@
 // PocketCoach AI - Live Session Module
-const API_URL = 'http://localhost:8080';
+const API_URL = window.POCKETCOACH_API_URL;
 
 const token = localStorage.getItem('token');
 if (!token) {

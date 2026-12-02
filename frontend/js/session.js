@@ -1,5 +1,5 @@
 // PocketCoach AI - Session Management Module
-const API_URL = 'http://localhost:8080';
+const API_URL = window.POCKETCOACH_API_URL;
 
 // Check authentication
 const token = localStorage.getItem('token');

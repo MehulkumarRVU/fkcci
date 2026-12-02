@@ -1,5 +1,5 @@
 // PocketCoach AI - Authentication Module
-const API_URL = 'http://localhost:8080';
+const API_URL = window.POCKETCOACH_API_URL;
 
 // Toggle between login and signup forms
 const showSignupLink = document.getElementById('showSignupLink');

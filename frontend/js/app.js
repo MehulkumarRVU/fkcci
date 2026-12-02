@@ -1,5 +1,5 @@
 // PocketCoach AI - Main Application Logic
-const API_URL = 'http://localhost:8080';
+const API_URL = window.POCKETCOACH_API_URL;
 
 // Helper function to check authentication
 function isAuthenticated() {
