@@ -64,9 +64,13 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def normalize_postgres_scheme(cls, v: str) -> str:
-        # Render/Heroku may hand out "postgres://" URLs, which SQLAlchemy 2.x rejects.
-        if v.startswith("postgres://"):
-            return "postgresql://" + v[len("postgres://"):]
+        # Render/Heroku hand out "postgres://" URLs, which SQLAlchemy 2.x rejects, and
+        # SQLAlchemy 2.1 maps a bare "postgresql://" to psycopg 3, which is not
+        # installed. Pin both to the psycopg2 driver from requirements.txt; URLs
+        # that already name a driver ("postgresql+...://") are left alone.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg2://" + v[len(prefix):]
         return v
 
     @field_validator("SECRET_KEY")
