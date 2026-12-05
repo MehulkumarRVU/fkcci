@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from typing import List, Dict, Optional, Any
+from ..database import get_db
 from ..models.athlete import Athlete
+from ..models.session import Session as SessionModel
 from ..services.analysis_service import AnalysisService
 from ..pose_engine.analyzer_factory import UnregisteredSportError
 from .auth import get_current_athlete
@@ -85,10 +88,70 @@ def _validate_skill(analyzer, skill_name: str):
         )
 
 
+def _load_open_session(
+    db: Session, session_id: int, current_athlete: Athlete, sport_type: str
+) -> SessionModel:
+    """Fetch the session an analysis will score, refusing any the caller
+    can't legitimately score: someone else's, an already-completed one (its
+    scores are final), or one for a different sport."""
+    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    # 404 rather than 403 for someone else's session: it doesn't reveal that
+    # the id exists, and the frontend treats any 403 as an expired login.
+    if session is None or session.athlete_id != getattr(current_athlete, "id", None):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    if session.is_completed:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Session is already completed; its scores can no longer change",
+        )
+    if session.sport_type != sport_type:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="sport_type does not match the session",
+        )
+    return session
+
+
+def _store_server_scores(db: Session, session: SessionModel, result: Dict[str, Any]) -> None:
+    """Persist the server-computed result on the session.
+
+    This is the only way a session gets scores: PUT /api/sessions/{id} no
+    longer accepts score fields from the browser, so a client can't simply
+    claim a 100.
+    """
+    if result.get("supported") is False:
+        session.performance_score = None
+        session.technique_accuracy = None
+        session.balance_score = None
+        session.reaction_score = None
+        session.joint_summary = None
+        session.session_data = {
+            "evaluation_status": "unsupported",
+            "reason": result.get("reason"),
+            "server_scored": True,
+        }
+    else:
+        session.performance_score = result.get("overall_score")
+        session.technique_accuracy = result.get("technique_accuracy")
+        session.balance_score = result.get("balance_score")
+        session.reaction_score = result.get("reaction_score")
+        session.joint_summary = (result.get("detailed_analysis") or {}).get("joint_deviation_summary")
+        session.session_data = {
+            "reaction_status": result.get("reaction_status"),
+            "pose_confidence": result.get("pose_confidence"),
+            "calibration_status": result.get("calibration_status"),
+            "evaluation_status": result.get("evaluation_status"),
+            "reliability_reasons": result.get("reliability_reasons", []),
+            "server_scored": True,
+        }
+    db.commit()
+
+
 @router.post("/analyze", response_model=AnalysisResponse)
 def analyze_technique(
     request: AnalysisRequest,
-    current_athlete: Athlete = Depends(get_current_athlete)
+    current_athlete: Athlete = Depends(get_current_athlete),
+    db: Session = Depends(get_db),
 ):
     """Analyze a full buffered pose sequence from a session.
 
@@ -100,6 +163,17 @@ def analyze_technique(
     (e.g. boxing's combination_count) were dead code.
     """
     _validate_sport(request.sport_type)
+    session = None
+    if request.session_id is not None:
+        session = _load_open_session(db, request.session_id, current_athlete, request.sport_type)
+
+    result = _run_analysis(request, current_athlete)
+    if session is not None:
+        _store_server_scores(db, session, result)
+    return result
+
+
+def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[str, Any]:
     if request.adaptive:
         if request.sport_type not in ACTIVE_ADAPTIVE_CATEGORIES:
             raise HTTPException(status_code=400, detail="Adaptive training is unavailable for this category")

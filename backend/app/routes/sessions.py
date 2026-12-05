@@ -30,16 +30,16 @@ class SessionCreate(BaseModel):
 
 
 class SessionUpdate(BaseModel):
+    # Scores (performance_score, technique_accuracy, reaction_score,
+    # balance_score), joint_summary and scoring_version are deliberately NOT
+    # accepted here: POST /api/analysis/analyze with this session's id
+    # computes and stores them on the server. Any such fields a client still
+    # sends are ignored (pydantic drops unknown fields), so older frontends
+    # keep working but can no longer set their own score.
     end_time: Optional[datetime] = None
     duration_minutes: Optional[int] = None
     is_completed: Optional[bool] = None
-    performance_score: Optional[float] = None
-    technique_accuracy: Optional[float] = None
-    reaction_score: Optional[float] = None
-    balance_score: Optional[float] = None
     session_data: Optional[dict] = None
-    scoring_version: Optional[str] = None
-    joint_summary: Optional[dict] = None
     adaptive_mode: Optional[bool] = None
     adaptive_setup: Optional[str] = None
     adaptive_exercise: Optional[str] = None
@@ -216,10 +216,35 @@ def update_session(
     # would silently never fire on a real completion.
     was_already_completed = session.is_completed
 
+    if was_already_completed and session_update.is_completed is False:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A completed session cannot be reopened",
+        )
+
+    server_scored = bool((session.session_data or {}).get("server_scored"))
+
     # Update fields
     update_data = session_update.model_dump(exclude_unset=True)
+    client_session_data = update_data.pop("session_data", None)
     for key, value in update_data.items():
         setattr(session, key, value)
+
+    # session_data holds the evaluation status. Once the server has scored
+    # the session, its own record wins; before that the client may only
+    # report why there is no score (e.g. "insufficient_evidence"), and can't
+    # mark its note as server-produced.
+    if client_session_data is not None and not server_scored:
+        client_session_data.pop("server_scored", None)
+        session.session_data = client_session_data
+
+    # A session completed without a server analysis has no measured scores:
+    # store honest nulls rather than the column defaults (0.0).
+    if session_update.is_completed and not was_already_completed and not server_scored:
+        session.performance_score = None
+        session.technique_accuracy = None
+        session.reaction_score = None
+        session.balance_score = None
 
     # If session is completed, update athlete stats
     if session_update.is_completed and not was_already_completed:
@@ -227,11 +252,11 @@ def update_session(
         
         # Update performance rating (weighted average)
         if current_athlete.total_sessions == 1:
-            current_athlete.performance_rating = session_update.performance_score or 0
+            current_athlete.performance_rating = session.performance_score or 0
         else:
             current_athlete.performance_rating = (
                 (current_athlete.performance_rating * (current_athlete.total_sessions - 1) + 
-                 (session_update.performance_score or 0)) / current_athlete.total_sessions
+                 (session.performance_score or 0)) / current_athlete.total_sessions
             )
         
         current_athlete.updated_at = utc_now()

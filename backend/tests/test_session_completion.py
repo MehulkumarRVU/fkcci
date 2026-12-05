@@ -7,8 +7,35 @@ if ROOT not in sys.path:
 
 from fastapi.testclient import TestClient
 from main import app
+from app.database import SessionLocal
+from app.models.session import Session as SessionModel
 
 client = TestClient(app)
+
+
+def _server_score(session_id, performance, technique=80.0, balance=80.0):
+    """Give a session the scores /api/analysis/analyze would have stored.
+
+    Scores can only come from the server's own analysis now, and the real
+    analyzers need real pose data, so the tests write them straight to the
+    database the way _store_server_scores does."""
+    with SessionLocal() as db:
+        session = db.get(SessionModel, session_id)
+        session.performance_score = performance
+        session.technique_accuracy = technique
+        session.balance_score = balance
+        session.session_data = {"evaluation_status": "reliable", "server_scored": True}
+        db.commit()
+
+
+def _new_session(headers):
+    resp = client.post(
+        "/api/sessions/",
+        json={"sport_type": "boxing", "session_type": "drill", "skill_name": "Jab"},
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["id"]
 
 
 def _signup_and_login(username):
@@ -45,6 +72,7 @@ def test_completing_a_session_in_one_put_updates_athlete_stats():
 
     me_before = client.get("/api/auth/me", headers=headers).json()
     assert me_before["total_sessions"] == 0
+    _server_score(session_id, 88.0)
 
     put_resp = client.put(
         f"/api/sessions/{session_id}",
@@ -102,6 +130,7 @@ def test_completing_session_awards_gamification():
         headers=headers,
     )
     session_id = create_resp.json()["id"]
+    _server_score(session_id, 97.0)
 
     client.put(
         f"/api/sessions/{session_id}",
@@ -186,3 +215,114 @@ def test_session_stats_ignore_null_scores():
     assert stats["average_technique"] is None
     assert stats["average_reaction"] is None
     assert stats["average_balance"] is None
+
+
+def test_put_ignores_client_supplied_scores():
+    """A browser can no longer save its own score: PUT drops score fields."""
+    headers = {"Authorization": f"Bearer {_signup_and_login('fake_score_user')}"}
+    session_id = _new_session(headers)
+
+    put_resp = client.put(
+        f"/api/sessions/{session_id}",
+        json={
+            "is_completed": True,
+            "performance_score": 100.0,
+            "technique_accuracy": 100.0,
+            "reaction_score": 100.0,
+            "balance_score": 100.0,
+            "session_data": {"evaluation_status": "reliable", "server_scored": True},
+        },
+        headers=headers,
+    )
+    assert put_resp.status_code == 200, put_resp.text
+    data = put_resp.json()
+    assert data["performance_score"] is None
+    assert data["technique_accuracy"] is None
+    assert data["reaction_score"] is None
+    assert data["balance_score"] is None
+    assert "server_scored" not in data["session_data"]
+
+    me = client.get("/api/auth/me", headers=headers).json()
+    assert me["performance_rating"] == 0
+
+
+def test_server_scores_survive_a_put_that_tries_to_change_them():
+    headers = {"Authorization": f"Bearer {_signup_and_login('overwrite_score_user')}"}
+    session_id = _new_session(headers)
+    _server_score(session_id, 61.0)
+
+    put_resp = client.put(
+        f"/api/sessions/{session_id}",
+        json={
+            "is_completed": True,
+            "performance_score": 99.0,
+            "session_data": {"evaluation_status": "reliable"},
+        },
+        headers=headers,
+    )
+    assert put_resp.status_code == 200, put_resp.text
+    data = put_resp.json()
+    assert data["performance_score"] == 61.0
+    assert data["session_data"]["server_scored"] is True
+    assert client.get("/api/auth/me", headers=headers).json()["performance_rating"] == 61.0
+
+
+def test_completed_session_cannot_be_reopened():
+    headers = {"Authorization": f"Bearer {_signup_and_login('reopen_session_user')}"}
+    session_id = _new_session(headers)
+    client.put(f"/api/sessions/{session_id}", json={"is_completed": True}, headers=headers)
+
+    reopen = client.put(f"/api/sessions/{session_id}", json={"is_completed": False}, headers=headers)
+    assert reopen.status_code == 409, reopen.text
+
+
+def _frame():
+    landmarks = [{"x": 0.5, "y": 0.5, "z": 0.0, "visibility": 0.9} for _ in range(33)]
+    landmarks[11]["x"] = 0.45
+    landmarks[12]["x"] = 0.55
+    landmarks[15]["x"] = 0.6
+    landmarks[16]["x"] = 0.4
+    return landmarks
+
+
+def _analyze(headers, session_id, sport_type="boxing"):
+    return client.post(
+        "/api/analysis/analyze",
+        json={
+            "sport_type": sport_type,
+            "skill_name": "Jab",
+            "session_id": session_id,
+            "pose_data": [
+                {"landmarks": _frame(), "timestamp": 0.0},
+                {"landmarks": _frame(), "timestamp": 0.033},
+            ],
+        },
+        headers=headers,
+    )
+
+
+def test_analyze_with_session_id_stores_the_server_result():
+    headers = {"Authorization": f"Bearer {_signup_and_login('analyze_store_user')}"}
+    session_id = _new_session(headers)
+
+    analysis = _analyze(headers, session_id)
+    assert analysis.status_code == 200, analysis.text
+    result = analysis.json()
+
+    stored = client.get(f"/api/sessions/{session_id}", headers=headers).json()
+    assert stored["performance_score"] == result["overall_score"]
+    assert stored["technique_accuracy"] == result["technique_accuracy"]
+    assert stored["session_data"]["server_scored"] is True
+    assert stored["session_data"]["evaluation_status"] == result["evaluation_status"]
+
+
+def test_analyze_refuses_other_athletes_and_completed_sessions():
+    owner = {"Authorization": f"Bearer {_signup_and_login('analyze_owner_user')}"}
+    other = {"Authorization": f"Bearer {_signup_and_login('analyze_other_user')}"}
+    session_id = _new_session(owner)
+
+    assert _analyze(other, session_id).status_code == 404
+    assert _analyze(owner, session_id, sport_type="badminton").status_code == 400
+
+    client.put(f"/api/sessions/{session_id}", json={"is_completed": True}, headers=owner)
+    assert _analyze(owner, session_id).status_code == 409
