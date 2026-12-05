@@ -487,13 +487,14 @@ async function endSession() {
     }
 
     const durationMinutes = Math.floor((Date.now() - sessionStartTime - pausedAccumulatedMs) / 60000);
+    // Scores are never sent from the browser: /api/analysis/analyze (called
+    // below with this session's id) computes and stores them on the server,
+    // and PUT /api/sessions ignores any score fields. session_data here is
+    // only the "why there's no score" note, used if analysis doesn't happen.
     let sessionUpdate = {
         end_time: new Date().toISOString(),
         duration_minutes: durationMinutes,
         is_completed: true,
-        performance_score: null,
-        technique_accuracy: null,
-        balance_score: null,
         session_data: {
             evaluation_status: 'insufficient_evidence',
             reason: 'No reliable full-session analysis was completed.'
@@ -520,24 +521,10 @@ async function endSession() {
             if (response.ok) {
                 const analysis = await response.json();
                 if (analysis.supported && analysis.overall_score !== null) {
-                    sessionUpdate = {
-                        ...sessionUpdate,
-                        performance_score: analysis.overall_score,
-                        technique_accuracy: analysis.technique_accuracy,
-                        balance_score: analysis.balance_score,
-                        // null when reaction_status isn't "measured" - stored
-                        // as an honest missing value, never a fabricated number.
-                        reaction_score: analysis.reaction_score ?? null,
-                        session_data: {
-                            reaction_status: analysis.reaction_status,
-                            pose_confidence: analysis.pose_confidence,
-                            calibration_status: analysis.calibration_status,
-                            evaluation_status: analysis.evaluation_status,
-                            reliability_reasons: analysis.reliability_reasons
-                        },
-                        joint_summary: (analysis.detailed_analysis && analysis.detailed_analysis.joint_deviation_summary) || null
-                    };
-                    serverDetailedCounts = (analysis.detailed_analysis && analysis.detailed_analysis.detailed) || null;
+                    // The backend merges the per-skill counts (estimated_reps,
+                    // combination_count, estimated_jumps) straight into
+                    // detailed_analysis; there is no nested "detailed" key.
+                    serverDetailedCounts = analysis.detailed_analysis || null;
                 } else if (analysis.supported === false) {
                     console.warn('Session analysis not supported for this sport:', analysis.reason);
                     sessionUpdate.session_data = {
