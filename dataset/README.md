@@ -12,6 +12,17 @@ Imported archive data is available under:
 
 A manifest of the imported archives is available at `dataset/archive_manifest.json`.
 
+**Deduplicated on 2026-12-06.** Each image used to be stored up to three
+times: `dataset/archive2/<sport>/`, `dataset/<sport>/archive2/` and flat in
+`dataset/<sport>/`; archive3 train images were also in both
+`dataset/archive3/train/` and `dataset/<sport>/archive3/train/`. Only one copy
+of each file is now kept, in the per-sport folders that `train_pose_model.py`
+reads. `dataset/archive3/` keeps the CSVs and the unlabelled `test/` images,
+which exist nowhere else. Files saved from web pages (`.php`, `.ashx`, `.cms`,
+`.aspx`) were removed: some were HTML pages, and the rest were images with
+the wrong extension, which the training script never read. Re-running
+`import_archives.py` recreates the duplicate layout.
+
 Use `dataset/import_archives.py` to refresh or re-import the attached archives if the source attachments move.
 
 ## Auditing and training readiness
