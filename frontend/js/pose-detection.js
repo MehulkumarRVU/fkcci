@@ -1,6 +1,47 @@
 // PocketCoach AI - Pose Detection Module
 // This module handles MediaPipe Pose detection
 
+// Pinned so the browser can cache the model files for a year (immutable on
+// jsDelivr) instead of re-checking an unversioned URL every week. Keep in
+// step with the <script> tags that load pose.js.
+const MEDIAPIPE_POSE_VERSION = '0.5.1675469404';
+const MEDIAPIPE_POSE_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/pose@${MEDIAPIPE_POSE_VERSION}`;
+
+// MediaPipe model complexity: 0 = lite (2.5 MB download), 1 = full (5.7 MB),
+// 2 = heavy (24.9 MB). Heavy is far too slow for phones and low-end laptops,
+// so it is only used when explicitly chosen via
+// localStorage.pocketcoach_pose_model = 'heavy'.
+const POSE_MODEL_BY_NAME = { lite: 0, full: 1, heavy: 2 };
+const TARGET_FPS = 30;
+// If the full model averages below this after warm-up, drop to lite.
+const MIN_COMFORTABLE_FPS = 15;
+
+function isLowPowerDevice() {
+    const ua = navigator.userAgent || '';
+    const isMobile = (navigator.userAgentData && navigator.userAgentData.mobile)
+        || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
+        // iPadOS reports itself as a Mac.
+        || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const connection = navigator.connection || {};
+    const saveData = connection.saveData || /(^|-)2g$/.test(connection.effectiveType || '');
+    const cores = navigator.hardwareConcurrency || 0;
+    const memoryGb = navigator.deviceMemory || 0; // Chromium only; 0 = unknown
+    return Boolean(isMobile || saveData || (cores && cores <= 4) || (memoryGb && memoryGb <= 4));
+}
+
+function choosePoseModelComplexity() {
+    let override = null;
+    try {
+        override = localStorage.getItem('pocketcoach_pose_model');
+    } catch (error) {
+        override = null;
+    }
+    if (override && override in POSE_MODEL_BY_NAME) {
+        return POSE_MODEL_BY_NAME[override];
+    }
+    return isLowPowerDevice() ? POSE_MODEL_BY_NAME.lite : POSE_MODEL_BY_NAME.full;
+}
+
 class PoseDetector {
     constructor() {
         this.pose = null;
@@ -13,6 +54,14 @@ class PoseDetector {
         this.lastFrameTime = Date.now();
         this.fps = 0;
         this.frameInFlight = false;
+        this.paused = false;
+        this.lastVideoTime = -1;
+        this.lastSentAt = 0;
+        this.modelComplexity = null;
+        this.autoDowngraded = false;
+        this.perfWindowStart = 0;
+        this.perfWindowFrames = 0;
+        this.onModelChangeCallback = null;
         this.trackingState = 'initializing';
         this.trackingMisses = 0;
         this.trackingCallback = null;
@@ -28,20 +77,20 @@ class PoseDetector {
 
         // Initialize MediaPipe Pose
         this.pose = new Pose({
-            locateFile: (file) => {
-                return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
-            }
+            locateFile: (file) => `${MEDIAPIPE_POSE_BASE}/${file}`
         });
 
+        this.modelComplexity = choosePoseModelComplexity();
         this.pose.setOptions({
-            // 2 = MediaPipe's most accurate (heaviest) landmark model - was
-            // 1 (the mid-tier model), traded for a real accuracy gain since
-            // this runs on the browser's GPU/WASM path, not a constrained
-            // mobile CPU.
-            modelComplexity: 2,
+            // Lite on phones/low-end laptops, full elsewhere (see
+            // choosePoseModelComplexity). It was always the 24.9 MB heavy
+            // model, which made phones download ~26 MB and run at a few FPS.
+            modelComplexity: this.modelComplexity,
             smoothLandmarks: true,
-            enableSegmentation: true,
-            smoothSegmentation: true,
+            // Segmentation is only needed for "Isolate Subject"; computing
+            // it every frame when that's off was wasted work.
+            enableSegmentation: this.isolateSubject,
+            smoothSegmentation: this.isolateSubject,
             minDetectionConfidence: 0.5,
             minTrackingConfidence: 0.5
         });
@@ -56,12 +105,28 @@ class PoseDetector {
 
         let stream = null;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error('Camera access needs a secure (https) page in a modern browser.');
+            }
+            try {
+                // MediaPipe scales every frame down to 256x256, so 640x480 is
+                // plenty and far cheaper than 720p on phones. ideal-only so
+                // no camera rejects the request.
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        frameRate: { ideal: TARGET_FPS }
+                    }
+                });
+            } catch (constraintError) {
+                if (constraintError && (constraintError.name === 'NotAllowedError' || constraintError.name === 'SecurityError')) {
+                    throw constraintError;
                 }
-            });
+                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
 
             this.videoElement.srcObject = stream;
             this.videoElement.muted = true;
@@ -76,10 +141,15 @@ class PoseDetector {
 
             await this.videoElement.play();
 
-            this.canvasElement.width = this.videoElement.videoWidth;
-            this.canvasElement.height = this.videoElement.videoHeight;
+            this.syncCanvasToVideo();
+            // Phones rotate: the stream's dimensions change, so keep the
+            // canvas and frame shape in step with them.
+            this.videoElement.onresize = () => this.syncCanvasToVideo();
 
             this.isRunning = true;
+            this.lastVideoTime = -1;
+            this.perfWindowStart = 0;
+            this.perfWindowFrames = 0;
             this.trackingState = 'searching';
             this.trackingMisses = 0;
             this.emitTrackingState();
@@ -99,6 +169,26 @@ class PoseDetector {
             alert('Unable to access camera. Please ensure camera permissions are granted.');
             return false;
         }
+    }
+
+    // Match the canvas to the camera's real frame size and give the
+    // container the same shape, so the skeleton lines up with the athlete on
+    // any camera (portrait phones, 16:9 webcams, 4:3 USB cameras) and no part
+    // of the body is cropped.
+    syncCanvasToVideo() {
+        const width = this.videoElement.videoWidth;
+        const height = this.videoElement.videoHeight;
+        if (!width || !height) return;
+        if (this.canvasElement.width !== width) this.canvasElement.width = width;
+        if (this.canvasElement.height !== height) this.canvasElement.height = height;
+        const container = this.videoElement.parentElement;
+        if (container) container.style.aspectRatio = `${width} / ${height}`;
+    }
+
+    // Stops running the model (not the camera) while a session is paused,
+    // saving battery; the camera preview keeps playing.
+    setPaused(paused) {
+        this.paused = Boolean(paused);
     }
 
     stopCamera() {
@@ -125,8 +215,28 @@ class PoseDetector {
     async detectFrame() {
         if (!this.isRunning) return;
 
-        if (!this.frameInFlight && this.videoElement.readyState === this.videoElement.HAVE_ENOUGH_DATA) {
+        const now = performance.now();
+        const video = this.videoElement;
+        // Only run the model on a new camera frame, at most TARGET_FPS times a
+        // second, and not while paused or in a background tab. The display
+        // can refresh at 60-144 Hz; running inference that often only drained
+        // batteries.
+        const shouldSend = !this.frameInFlight
+            && !this.paused
+            && !document.hidden
+            && video.readyState >= video.HAVE_CURRENT_DATA
+            && video.currentTime !== this.lastVideoTime
+            && now - this.lastSentAt >= 1000 / TARGET_FPS - 2;
+
+        if ((this.paused || document.hidden) && !this.autoDowngraded) {
+            // Paused/background time isn't slowness: restart the FPS check.
+            this.perfWindowStart = 0;
+        }
+
+        if (shouldSend) {
             this.frameInFlight = true;
+            this.lastVideoTime = video.currentTime;
+            this.lastSentAt = now;
             try {
                 await this.pose.send({ image: this.videoElement });
             } catch (error) {
@@ -144,8 +254,9 @@ class PoseDetector {
     onResults(results) {
         // Calculate FPS
         const now = Date.now();
-        this.fps = Math.round(1000 / (now - this.lastFrameTime));
+        this.fps = Math.round(1000 / Math.max(1, now - this.lastFrameTime));
         this.lastFrameTime = now;
+        this.checkPerformance(now);
 
         // Clear canvas
         this.canvasCtx.save();
@@ -204,6 +315,43 @@ class PoseDetector {
 
     setIsolateSubject(enabled) {
         this.isolateSubject = enabled;
+        if (this.pose) {
+            this.pose.setOptions({
+                enableSegmentation: enabled,
+                smoothSegmentation: enabled
+            });
+        }
+    }
+
+    // After a warm-up, if the full model can't keep a usable frame rate on
+    // this device, switch to the lite model once.
+    checkPerformance(now) {
+        if (this.autoDowngraded || this.modelComplexity === null || this.modelComplexity === 0) return;
+        if (!this.perfWindowStart) {
+            // Skip the first results: they include model download/compile.
+            this.perfWindowStart = now + 3000;
+            this.perfWindowFrames = 0;
+            return;
+        }
+        if (now < this.perfWindowStart) return;
+        this.perfWindowFrames += 1;
+        const elapsed = now - this.perfWindowStart;
+        if (elapsed < 4000) return;
+        const averageFps = (this.perfWindowFrames * 1000) / elapsed;
+        if (averageFps < MIN_COMFORTABLE_FPS) {
+            this.autoDowngraded = true;
+            this.modelComplexity = POSE_MODEL_BY_NAME.lite;
+            this.pose.setOptions({ modelComplexity: this.modelComplexity });
+            console.log(`Pose model switched to lite (averaged ${averageFps.toFixed(1)} FPS)`);
+            if (this.onModelChangeCallback) this.onModelChangeCallback('lite', averageFps);
+        } else {
+            // Fast enough: stop measuring.
+            this.autoDowngraded = true;
+        }
+    }
+
+    setOnModelChangeCallback(callback) {
+        this.onModelChangeCallback = callback;
     }
 
     drawLandmarks(landmarks) {
@@ -234,7 +382,9 @@ class PoseDetector {
         ];
 
         this.canvasCtx.strokeStyle = '#00ff00';
-        this.canvasCtx.lineWidth = 3;
+        // Scale with the frame so lines aren't hairlines on big frames or
+        // blobs on small ones.
+        this.canvasCtx.lineWidth = Math.max(2, Math.round(this.canvasElement.width / 210));
 
         connections.forEach(([startIdx, endIdx]) => {
             const start = landmarks[startIdx];
@@ -283,13 +433,20 @@ class PoseDetector {
         return this.fps;
     }
 
-    // Convert landmarks to simple format for API
+    // Convert landmarks to simple format for API. Rounded to 4 decimal
+    // places (a tenth of a pixel on a 1000 px frame): MediaPipe returns ~17
+    // digits, which roughly doubled the JSON sent over mobile data.
     landmarksToArray(landmarks) {
+        const round = (value, places) => {
+            if (!Number.isFinite(value)) return value;
+            const factor = 10 ** places;
+            return Math.round(value * factor) / factor;
+        };
         return landmarks.map(lm => ({
-            x: lm.x,
-            y: lm.y,
-            z: lm.z,
-            visibility: lm.visibility
+            x: round(lm.x, 4),
+            y: round(lm.y, 4),
+            z: round(lm.z, 4),
+            visibility: round(lm.visibility, 3)
         }));
     }
 

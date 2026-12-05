@@ -17,7 +17,12 @@ let sessionTimer = null;
 let fpsTimer = null;
 let athlete = null;
 let sessionType = null;
-let analysisFrameCount = 0;
+// Server feedback is requested on a clock, not every N frames, so fast and
+// slow devices send the same number of requests, and never two at once.
+const REALTIME_FEEDBACK_INTERVAL_MS = 1000;
+let lastRealtimeRequestAt = 0;
+let realtimeRequestInFlight = false;
+let latestServerFeedback = [];
 let skeleton3D = null;
 let isPaused = false;
 let pausedAccumulatedMs = 0;
@@ -27,6 +32,27 @@ let audioCoachingEnabled = false;
 let lastSpokenText = null;
 let lastSpokenAt = 0;
 const AUDIO_MIN_GAP_MS = 4000;
+
+// The feedback panel used to be rebuilt from HTML on every camera frame (up
+// to 30 times a second), which is costly on phones, and the server's
+// feedback was wiped by the next frame's rebuild. Now the panel shows local
+// tips plus the latest server feedback and only touches the DOM when that
+// text actually changes.
+let renderedFeedbackHtml = null;
+function renderFeedback(localMessages) {
+    const html = sportsAnalyzer.formatFeedback(localMessages)
+        + (latestServerFeedback.length ? sportsAnalyzer.formatFeedback(latestServerFeedback) : '');
+    if (html === renderedFeedbackHtml) return;
+    renderedFeedbackHtml = html;
+    document.getElementById('feedbackPanel').innerHTML = html;
+}
+
+let renderedScoreStatus = null;
+function setLiveScoreStatus(text) {
+    if (text === renderedScoreStatus) return;
+    renderedScoreStatus = text;
+    document.getElementById('liveScoreStatus').textContent = text;
+}
 
 // Live score display is driven only by real backend analysis (never the
 // client-side "immediate feedback" heuristic, which starts at 100 and only
@@ -194,6 +220,9 @@ async function startCamera() {
     setCameraStatus('Camera active. Pose detection is running.');
 
     poseDetector.setOnResultsCallback(onPoseResults);
+    poseDetector.setOnModelChangeCallback(() => {
+        setCameraStatus('Switched to a lighter pose model so tracking stays smooth on this device.');
+    });
     poseDetector.setOnTrackingStateCallback(({ state, consecutiveMisses }) => {
         if (state === 'tracking') {
             setCameraStatus('Camera active. Pose detection and tracking are running.');
@@ -240,6 +269,7 @@ function togglePause() {
 function pauseSession() {
     isPaused = true;
     pauseStartedAt = Date.now();
+    if (poseDetector) poseDetector.setPaused(true);
 
     if (sessionTimer) {
         clearInterval(sessionTimer);
@@ -259,6 +289,7 @@ function pauseSession() {
 
 function resumeSession() {
     isPaused = false;
+    if (poseDetector) poseDetector.setPaused(false);
     if (pauseStartedAt) {
         pausedAccumulatedMs += Date.now() - pauseStartedAt;
         pauseStartedAt = null;
@@ -307,25 +338,22 @@ function onPoseResults(landmarks) {
 
     const quality = poseDetector.getLandmarkQuality(landmarks);
     if (!quality.reliable) {
-        const feedbackPanel = document.getElementById('feedbackPanel');
-        feedbackPanel.innerHTML = sportsAnalyzer.formatFeedback([
+        renderFeedback([
             '⚠️ Unable to evaluate reliably - move fully into frame and repeat the movement.'
         ]);
-        document.getElementById('liveScoreStatus').textContent =
-            `Pose quality too low (${Math.round(quality.coverage * 100)}%)`;
+        setLiveScoreStatus(`Pose quality too low (${Math.round(quality.coverage * 100)}%)`);
         sportsAnalyzer.addPoseSample(poseDetector.landmarksToArray(landmarks), Date.now());
         return;
     }
 
-    document.getElementById('liveScoreStatus').textContent = '';
+    setLiveScoreStatus('');
     const localAnalysis = sportsAnalyzer.analyzeLocally(landmarks, currentSkill.name);
 
     // Feedback tips (text) are still shown instantly - they're just
     // pass/fail hints, not a fabricated accuracy percentage. The numeric
     // score display is driven only by real backend analysis; see
     // sendToBackendForAnalysis().
-    const feedbackPanel = document.getElementById('feedbackPanel');
-    feedbackPanel.innerHTML = sportsAnalyzer.formatFeedback(localAnalysis.feedback);
+    renderFeedback(localAnalysis.feedback);
     speakFeedback(localAnalysis.feedback);
 
     sportsAnalyzer.addFeedback(localAnalysis.feedback, localAnalysis.score);
@@ -346,14 +374,15 @@ function onPoseResults(landmarks) {
     // client-side running average).
     sportsAnalyzer.addPoseSample(poseDetector.landmarksToArray(landmarks), Date.now());
 
-    analysisFrameCount++;
-    if (analysisFrameCount >= 30) {
-        analysisFrameCount = 0;
+    const now = Date.now();
+    if (!realtimeRequestInFlight && now - lastRealtimeRequestAt >= REALTIME_FEEDBACK_INTERVAL_MS) {
+        lastRealtimeRequestAt = now;
         sendToBackendForAnalysis(landmarks);
     }
 }
 
 async function sendToBackendForAnalysis(landmarks) {
+    realtimeRequestInFlight = true;
     try {
         const landmarksArray = poseDetector.landmarksToArray(landmarks);
 
@@ -384,13 +413,12 @@ async function sendToBackendForAnalysis(landmarks) {
                 skeleton3D.renderDeviation(analysis.deviations);
             }
 
-            if (analysis.feedback && analysis.feedback.length > 0) {
-                const feedbackPanel = document.getElementById('feedbackPanel');
-                feedbackPanel.innerHTML += sportsAnalyzer.formatFeedback(analysis.feedback);
-            }
+            latestServerFeedback = Array.isArray(analysis.feedback) ? analysis.feedback : [];
         }
     } catch (error) {
         console.error('Error sending to backend:', error);
+    } finally {
+        realtimeRequestInFlight = false;
     }
 }
 

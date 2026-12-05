@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap");
+/* Archivo is loaded by a <link> in each page's <head> (in parallel with this
+   file) instead of an @import here, which made browsers fetch it only after
+   this stylesheet had downloaded. */
 
 /* PocketCoach AI - Global Styles */
 
@@ -2032,3 +2034,119 @@ body:not(.landing-page) footer {
 .gap-1 { gap: var(--space-sm); }
 .gap-2 { gap: var(--space-md); }
 .gap-3 { gap: var(--space-lg); }
+
+/* ------------------------------------------------------------------
+   Cross-device fixes: phones, tablets and low-end laptops
+   ------------------------------------------------------------------ */
+
+/* The canvas the skeleton is drawn on has the camera frame's exact size, so
+   video and canvas must be fitted the same way or the skeleton drifts off
+   the athlete (cover cropped the video but stretched the canvas). JS also
+   sets the container's aspect-ratio to the camera's, so normally nothing is
+   letterboxed or cropped. */
+.video-container video,
+.video-container .video-canvas {
+    object-fit: contain;
+}
+
+/* Visible keyboard focus everywhere (keyboards and switch devices). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #D8B26A;
+    outline-offset: 2px;
+}
+
+/* Text links used as navigation get a finger-sized hit area on touch screens. */
+@media (pointer: coarse) {
+    .navbar-brand,
+    .auth-back-link,
+    #upgradeLink {
+        display: inline-block;
+        padding-block: 0.6rem;
+    }
+}
+
+/* backdrop-filter re-blurs everything behind the navbar on every frame; over
+   a live camera feed that is expensive for phone GPUs. Use a solid bar on
+   touch devices and small screens. */
+@media (max-width: 900px), (pointer: coarse) {
+    body.landing-page .navbar.scrolled,
+    body:not(.landing-page) .navbar {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(17, 10, 28, 0.97);
+    }
+}
+
+@media (max-width: 680px) {
+    /* On phones the app nav scrolls away with the page instead of staying
+       pinned: a fixed bar took a quarter of the screen (and covered the top
+       of each page once it needed two rows), space the camera view needs. */
+    body:not(.landing-page) .navbar {
+        position: relative;
+        inset: auto;
+    }
+    body:not(.landing-page) > .container,
+    body:not(.landing-page) > #sessionSetup {
+        padding-top: 1.25rem !important;
+    }
+
+    /* Wrap the nav onto a second line instead of a sideways-scrolling strip
+       that cut "Logout" in half. */
+    .navbar-nav,
+    body:not(.landing-page) .navbar-nav {
+        flex-wrap: wrap;
+        overflow-x: visible;
+        row-gap: 0.15rem;
+    }
+
+    /* Live session: keep the header short so the camera view starts within
+       the first screen, with Pause and End side by side. */
+    #trainingInterface .card:first-child {
+        padding: 1rem;
+    }
+    #trainingInterface .card:first-child .flex.gap-2 .btn:last-child {
+        grid-column: auto;
+    }
+    #sessionModeMessage {
+        display: none;
+    }
+    #trainingInterface .video-container {
+        border-radius: var(--radius-md, 12px);
+    }
+    /* Camera controls under the video: wrap evenly, FPS on its own line. */
+    #trainingInterface .video-container + .card > .flex.justify-between {
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+    #trainingInterface .video-container + .card > .flex.justify-between > .btn {
+        flex: 1 1 8rem;
+    }
+    #trainingInterface .video-container + .card > .flex.justify-between > div {
+        flex: 1 1 100%;
+        text-align: center;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    /* Big buttons on a phone: allow long labels to wrap neatly. */
+    #toggle3dBtn,
+    #toggleIsolateBtn,
+    #toggleAudioBtn {
+        white-space: normal;
+        line-height: 1.3;
+    }
+}
+
+/* Phones held sideways: a short, wide screen. Put the camera beside the
+   controls instead of making the athlete scroll past it. */
+@media (orientation: landscape) and (max-height: 500px) {
+    #trainingInterface .grid-video {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+    #trainingInterface .video-container {
+        max-height: 82vh;
+    }
+}
