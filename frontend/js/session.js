@@ -147,8 +147,13 @@ async function init() {
                 const setups = selected ? JSON.parse(selected.dataset.setups) : [];
                 document.getElementById('adaptiveSetup').innerHTML = setups.map(setup =>
                     `<option value="${setup}">${setup.replaceAll('_', ' ')}</option>`).join('');
+                const exercise = selected ? catalog.exercises[selected.value] : null;
+                const hand = (athlete && athlete.dominant_hand === 'left') ? 'left' : 'right';
+                const landmarks = exercise
+                    ? ((exercise.required_landmarks_by_hand || {})[hand] || exercise.required_landmarks)
+                    : [];
                 document.getElementById('adaptiveGuidance').textContent =
-                    selected ? `Required upper-body landmarks: ${catalog.exercises[selected.value].required_landmarks.join(', ')}. Use a ${JSON.parse(selected.dataset.views).join(' or ')} view.` : '';
+                    selected ? `Measures your ${hand} (dominant) arm. Required upper-body landmarks: ${landmarks.join(', ')}. Use a ${JSON.parse(selected.dataset.views).join(' or ')} view.` : '';
             };
             exerciseSelect.addEventListener('change', updateGuidance);
             updateGuidance();

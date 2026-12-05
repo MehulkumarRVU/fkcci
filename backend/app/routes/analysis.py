@@ -179,8 +179,9 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
             raise HTTPException(status_code=400, detail="Adaptive training is unavailable for this category")
         if not is_exercise_supported(request.sport_type, request.adaptive.exercise):
             raise HTTPException(status_code=400, detail="Adaptive exercise is unavailable for this category")
+        _, dominant_hand = _athlete_context(current_athlete)
         adaptive_results = [
-            evaluate_adaptive_frame(pose.landmarks, request.adaptive)
+            evaluate_adaptive_frame(pose.landmarks, request.adaptive, dominant_hand)
             for pose in request.pose_data
         ]
         reliable = [result for result in adaptive_results if result.get("score") is not None]
@@ -321,7 +322,8 @@ def get_realtime_feedback(
             raise HTTPException(status_code=400, detail="Adaptive training is unavailable for this category")
         if not is_exercise_supported(request.sport_type, request.adaptive.exercise):
             raise HTTPException(status_code=400, detail="Adaptive exercise is unavailable for this category")
-        return evaluate_adaptive_frame(request.landmarks, request.adaptive)
+        _, dominant_hand = _athlete_context(current_athlete)
+        return evaluate_adaptive_frame(request.landmarks, request.adaptive, dominant_hand)
 
     skill_level, dominant_hand = _athlete_context(current_athlete)
     analysis_service = AnalysisService()

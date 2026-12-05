@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel, Field, model_validator
 
 from .pose_engine.shared.confidence import DEFAULT_GATE
+from .pose_engine.shared.mirroring import normalize_hand
 
 
 ACTIVE_ADAPTIVE_CATEGORIES = {
@@ -21,13 +22,22 @@ ACTIVE_ADAPTIVE_CATEGORIES = {
 
 SETUPS = {"standing", "seated", "wheelchair"}
 
+# MediaPipe Pose (shoulder, elbow, wrist) indices per anatomical side. Every
+# adaptive exercise measures the athlete's dominant arm; this used to be
+# hardcoded to the left arm, so right-handed athletes (most of them) were
+# scored on their non-dominant arm.
+ARM_LANDMARKS = {
+    "left": (11, 13, 15),
+    "right": (12, 14, 16),
+}
+
 EXERCISES: Dict[str, Dict[str, Any]] = {
     "seated_upper_body_reach": {
         "categories": ["gym", "home_workouts", "rehabilitation", "mobility_training"],
         "setups": ["seated", "wheelchair"],
         "required_landmarks": [11, 12, 13, 14, 15, 16],
         "camera_views": ["front", "side"],
-        "feature": "left_elbow_angle",
+        "feature": "dominant_elbow_angle",
         "default_target": {"min": 120.0, "max": 180.0},
     },
     "standing_upper_body_reach": {
@@ -35,23 +45,25 @@ EXERCISES: Dict[str, Dict[str, Any]] = {
         "setups": ["standing"],
         "required_landmarks": [11, 12, 13, 14, 15, 16],
         "camera_views": ["front", "side"],
-        "feature": "left_elbow_angle",
+        "feature": "dominant_elbow_angle",
         "default_target": {"min": 120.0, "max": 180.0},
     },
     "adaptive_punch": {
         "categories": ["boxing"],
         "setups": ["standing", "seated", "wheelchair"],
-        "required_landmarks": [11, 13, 15],
+        # Only the measured (dominant) arm has to be visible.
+        "required_landmarks": "dominant_arm",
         "camera_views": ["front", "side"],
-        "feature": "left_elbow_angle",
+        "feature": "dominant_elbow_angle",
         "default_target": {"min": 100.0, "max": 180.0},
     },
     "adaptive_racket_arm": {
         "categories": ["table_tennis", "badminton"],
         "setups": ["standing", "seated", "wheelchair"],
-        "required_landmarks": [11, 13, 15],
+        # Only the measured (dominant) arm has to be visible.
+        "required_landmarks": "dominant_arm",
         "camera_views": ["front", "side"],
-        "feature": "left_elbow_angle",
+        "feature": "dominant_elbow_angle",
         "default_target": {"min": 90.0, "max": 180.0},
     },
 }
@@ -109,8 +121,18 @@ class AdaptiveAnalysisConfig(BaseModel):
 
 
 def exercise_catalog(category: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
+    """Public catalog. required_landmarks is the right-handed default;
+    required_landmarks_by_hand lets a client show the athlete's own arm."""
     return {
-        key: value for key, value in EXERCISES.items()
+        key: {
+            **value,
+            "required_landmarks": required_landmarks(key),
+            "required_landmarks_by_hand": {
+                hand: required_landmarks(key, hand) for hand in ARM_LANDMARKS
+            },
+            "measured_arm": "dominant",
+        }
+        for key, value in EXERCISES.items()
         if category is None or category in value["categories"]
     }
 
@@ -120,8 +142,11 @@ def is_exercise_supported(category: str, exercise: str) -> bool:
     return bool(exercise_details and category in exercise_details["categories"])
 
 
-def required_landmarks(exercise: str) -> List[int]:
-    return list(EXERCISES[exercise]["required_landmarks"])
+def required_landmarks(exercise: str, dominant_hand: Optional[str] = "right") -> List[int]:
+    required = EXERCISES[exercise]["required_landmarks"]
+    if required == "dominant_arm":
+        return list(ARM_LANDMARKS[normalize_hand(dominant_hand)])
+    return list(required)
 
 
 def _angle(a: Dict[str, float], b: Dict[str, float], c: Dict[str, float]) -> Optional[float]:
@@ -137,8 +162,11 @@ def _angle(a: Dict[str, float], b: Dict[str, float], c: Dict[str, float]) -> Opt
 def evaluate_adaptive_frame(
     landmarks: List[Dict[str, float]],
     config: AdaptiveAnalysisConfig,
+    dominant_hand: Optional[str] = "right",
 ) -> Dict[str, Any]:
-    required = required_landmarks(config.exercise)
+    side = normalize_hand(dominant_hand)
+    shoulder, elbow, wrist = ARM_LANDMARKS[side]
+    required = required_landmarks(config.exercise, side)
     quality = DEFAULT_GATE.frame_quality(landmarks, min_coverage=1.0, required_indices=required)
     if not quality["is_reliable"]:
         return {
@@ -149,7 +177,7 @@ def evaluate_adaptive_frame(
             "feedback": ["Unable to evaluate this adaptive movement; adjust the camera so the required upper-body landmarks are visible."],
         }
 
-    angle = _angle(landmarks[11], landmarks[13], landmarks[15])
+    angle = _angle(landmarks[shoulder], landmarks[elbow], landmarks[wrist])
     reference = config.reference or AdaptiveReference(**EXERCISES[config.exercise]["default_target"])
     if angle is None:
         return {
@@ -170,7 +198,7 @@ def evaluate_adaptive_frame(
         "reliability_reasons": [],
         "feedback": ["Movement is within the selected reference." if distance == 0 else
                      "Movement differs from the selected reference; compare against your approved target."],
-        "observed_features": {"left_elbow_angle": round(angle, 2)},
+        "observed_features": {"dominant_elbow_angle": round(angle, 2), "measured_side": side},
         "reference": reference.model_dump(),
         "scoring_version": reference.version,
     }

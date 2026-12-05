@@ -46,10 +46,47 @@ def test_adaptive_analysis_rejects_missing_required_landmarks_without_score():
         camera_view="front",
     )
     frame = _upper_body_frame()
-    frame[15]["visibility"] = 0.0
+    frame[16]["visibility"] = 0.0  # right wrist: the default (right-handed) measured arm
     result = evaluate_adaptive_frame(frame, config)
     assert result["score"] is None
     assert result["evaluation_status"] == "insufficient_evidence"
+
+
+def _frame_with_bent_left_arm():
+    """Right arm straight (180 degrees); left elbow bent to 90 degrees."""
+    frame = _upper_body_frame()
+    frame[15] = {"x": 0.4, "y": 0.6, "z": 0.0, "visibility": 0.95}
+    return frame
+
+
+def test_adaptive_exercises_measure_the_dominant_arm():
+    frame = _frame_with_bent_left_arm()
+    for exercise, setup in (
+        ("adaptive_racket_arm", "seated"),
+        ("adaptive_punch", "standing"),
+        ("seated_upper_body_reach", "seated"),
+        ("standing_upper_body_reach", "standing"),
+    ):
+        config = AdaptiveAnalysisConfig(setup=setup, exercise=exercise, camera_view="front")
+
+        right = evaluate_adaptive_frame(frame, config, dominant_hand="right")
+        assert right["observed_features"]["measured_side"] == "right"
+        assert round(right["observed_features"]["dominant_elbow_angle"]) == 180
+
+        left = evaluate_adaptive_frame(frame, config, dominant_hand="left")
+        assert left["observed_features"]["measured_side"] == "left"
+        assert round(left["observed_features"]["dominant_elbow_angle"]) == 90
+
+
+def test_single_arm_exercise_only_requires_the_dominant_arm():
+    config = AdaptiveAnalysisConfig(setup="seated", exercise="adaptive_racket_arm", camera_view="front")
+    frame = _upper_body_frame()
+    frame[16]["visibility"] = 0.0  # right wrist hidden
+    assert evaluate_adaptive_frame(frame, config, dominant_hand="left")["evaluation_status"] == "reliable"
+    assert evaluate_adaptive_frame(frame, config, dominant_hand="right")["score"] is None
+
+    catalog = exercise_catalog("table_tennis")["adaptive_racket_arm"]
+    assert catalog["required_landmarks_by_hand"] == {"left": [11, 13, 15], "right": [12, 14, 16]}
 
 
 def test_adaptive_profile_does_not_require_medical_information():
