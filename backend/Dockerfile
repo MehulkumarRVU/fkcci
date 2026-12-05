@@ -2,12 +2,11 @@ FROM python:3.14-slim
 
 WORKDIR /app
 
-# Install system dependencies for Python packages
+# Install system dependencies for Python packages. (The OpenCV runtime
+# libraries libgl1 and libglib2.0-0 were dropped: nothing uses OpenCV.)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        build-essential \
-       libgl1 \
-       libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt ./backend/requirements.txt
