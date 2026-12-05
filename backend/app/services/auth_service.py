@@ -3,6 +3,8 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import hmac
+import math
+import os
 import secrets
 from datetime import timedelta
 from threading import BoundedSemaphore
@@ -20,8 +22,31 @@ from ..time_utils import as_utc, utc_now
 
 ALGORITHM = settings.ALGORITHM
 PASSWORD_HASH_MAX_IN_FLIGHT = 256
+
+
+def available_cpus() -> int:
+    """CPUs this process may actually use: a cgroup v2 quota (Docker,
+    Render) if one is set, otherwise the CPUs it is allowed to run on."""
+    try:
+        with open("/sys/fs/cgroup/cpu.max", encoding="ascii") as f:
+            quota, period = f.read().split()[:2]
+        if quota != "max":
+            return max(1, math.ceil(int(quota) / int(period)))
+    except (OSError, ValueError):
+        pass
+    count = os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()
+    return max(1, count or 1)
+
+
+def password_hash_workers() -> int:
+    return settings.PASSWORD_HASH_WORKERS or available_cpus()
+
+
+# Was a single thread: every signup/login in the process queued behind one
+# ~100 ms PBKDF2 computation however many CPUs were free, which is what
+# capped the load test at ~8 hashes/s and drove the 100-user p95 to ~17 s.
 _password_hash_executor = ThreadPoolExecutor(
-    max_workers=1,
+    max_workers=password_hash_workers(),
     thread_name_prefix="password-hash",
 )
 _password_hash_capacity = BoundedSemaphore(PASSWORD_HASH_MAX_IN_FLIGHT)

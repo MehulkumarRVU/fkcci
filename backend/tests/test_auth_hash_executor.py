@@ -119,3 +119,15 @@ def test_signup_returns_retryable_overload_when_hash_queue_is_full(
         .first()
         is None
     )
+
+
+def test_password_hash_pool_uses_available_cpus_unless_configured(monkeypatch):
+    """The pool used to be fixed at one thread, so concurrent signups/logins
+    queued behind each other even with idle cores."""
+    from app.services import auth_service
+
+    assert auth_service.available_cpus() >= 1
+    monkeypatch.setattr(auth_service.settings, "PASSWORD_HASH_WORKERS", None)
+    assert auth_service.password_hash_workers() == auth_service.available_cpus()
+    monkeypatch.setattr(auth_service.settings, "PASSWORD_HASH_WORKERS", 3)
+    assert auth_service.password_hash_workers() == 3

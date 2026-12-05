@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     REDIS_URL: Optional[str] = Field(None)
     REDIS_CONNECT_TIMEOUT_SECONDS: float = Field(1.0, gt=0)
     REDIS_RETRY_INTERVAL_SECONDS: float = Field(5.0, gt=0)
+    # Threads for PBKDF2 password hashing (signup/login/reset). hashlib
+    # releases the GIL, so hashes run in parallel on separate cores. Unset:
+    # one per CPU available to the process (respecting a container CPU quota).
+    PASSWORD_HASH_WORKERS: Optional[int] = Field(None, gt=0, le=64)
     # Comma-separated list, e.g. "https://fkcci.vercel.app,http://localhost:3000".
     # NoDecode stops pydantic-settings from parsing the env value as JSON, which
     # made any comma-separated value crash the app at startup. CORS_ORIGINS is
