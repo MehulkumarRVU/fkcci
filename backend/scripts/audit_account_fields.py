@@ -46,7 +46,13 @@ def main() -> int:
 
     db = SessionLocal()
     try:
-        accounts = db.query(Athlete).order_by(Athlete.id).all()
+        # Only the columns this audit needs, so it also runs on databases
+        # that predate newer optional columns.
+        accounts = (
+            db.query(Athlete.id, Athlete.role, Athlete.username, Athlete.skill_level, Athlete.dominant_hand)
+            .order_by(Athlete.id)
+            .all()
+        )
         bad_usernames = [a for a in accounts if not is_valid_username(a.username)]
         bad_fields = [
             (a, field, getattr(a, field))
@@ -71,7 +77,9 @@ def main() -> int:
                 for a, field, value in bad_fields:
                     writer.writerow([a.id, field, value])
             for a, field, _ in bad_fields:
-                setattr(a, field, DEFAULTS[field])
+                db.query(Athlete).filter(Athlete.id == a.id).update(
+                    {getattr(Athlete, field): DEFAULTS[field]}, synchronize_session=False
+                )
             db.commit()
             print(f"Reset {len(bad_fields)} value(s) to defaults; old values saved to {args.backup}")
         return 0
