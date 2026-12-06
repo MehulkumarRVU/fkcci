@@ -113,6 +113,7 @@ cached `coach_id` was empty. The script was corrected to reload the account
 after joining. The app itself refreshes that cache when the profile page,
 where athletes join, is opened.
 
-Not checkable from outside: old usernames containing markup in the
-production database (needs database access; see
-`backend/scripts/audit_account_fields.py`).
+**Production data audit** (`backend/scripts/audit_account_fields.py`,
+read-only, run after a backup): 25 accounts checked, 0 usernames outside
+the rules (none contain HTML), 0 invalid skill level or dominant hand values.
+No account needed changing.
