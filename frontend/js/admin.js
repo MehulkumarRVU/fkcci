@@ -8,6 +8,11 @@ const API_BASE_URL = `${API_ORIGIN}/api`;
 let currentCoach = null;
 let coachAthletes = [];
 
+// Every value from the API that a user typed (usernames, emails, skill
+// levels...) goes through esc() before it lands in a template string.
+const esc = (value) => escapeHtml(value);
+const pct = (value) => (value === null || value === undefined ? 'N/A' : `${Number(value).toFixed(1)}%`);
+
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
     if (!getAuthToken()) {
@@ -58,13 +63,10 @@ async function loadCoachSummary() {
         // Update summary cards
         document.getElementById('totalAthletes').textContent = data.total_athletes;
         document.getElementById('totalSessions').textContent = data.total_sessions_this_month;
-        document.getElementById('avgPerformance').textContent = 
-            data.avg_performance_across_athletes.toFixed(1) + '%';
-
-        if (data.most_active_athlete) {
-            document.getElementById('mostActive').textContent = 
-                `${data.most_active_athlete.username} (${data.most_active_athlete.sessions})`;
-        }
+        document.getElementById('avgPerformance').textContent = pct(data.avg_performance_across_athletes);
+        document.getElementById('mostActive').textContent = data.most_active_athlete
+            ? `${data.most_active_athlete.username} (${data.most_active_athlete.sessions})`
+            : '-';
 
         // Display top performers
         displayTopPerformers(data.top_performers);
@@ -82,9 +84,19 @@ async function loadInviteCode() {
         const response = await fetchWithAuth(`${API_BASE_URL}/coaches/me/invite-code`);
         if (!response.ok) return;
         const data = await response.json();
-        document.getElementById('inviteCodeValue').textContent = data ? data.code : 'No active code yet';
+        showInviteCode(data);
     } catch (error) {
         console.error('Error loading invite code:', error);
+    }
+}
+
+function showInviteCode(data) {
+    document.getElementById('inviteCodeValue').textContent = data ? data.code : 'No active code yet';
+    const expiry = document.getElementById('inviteCodeExpiry');
+    if (expiry) {
+        expiry.textContent = data && data.expires_at
+            ? `Expires ${formatDate(data.expires_at)}. Generating a new code stops the old one working.`
+            : 'Codes expire after 7 days. Generate one to share with an athlete.';
     }
 }
 
@@ -96,7 +108,7 @@ if (regenerateInviteCodeBtn) {
             const response = await fetchWithAuth(`${API_BASE_URL}/coaches/me/invite-code`, { method: 'POST' });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
-            document.getElementById('inviteCodeValue').textContent = data.code;
+            showInviteCode(data);
             showAlert('New invite code generated. The old code no longer works.', 'success');
         } catch (error) {
             console.error('Error generating invite code:', error);
@@ -138,10 +150,10 @@ async function loadPendingRequests() {
 
         container.innerHTML = `<div class="card">${requests.map(r => `
             <div class="flex justify-between align-center" style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
-                <span>${r.athlete ? r.athlete.username : `Athlete #${r.athlete_id}`}</span>
+                <span class="request-name">${r.athlete ? esc(r.athlete.username) : `Athlete #${Number(r.athlete_id)}`}</span>
                 <div class="flex gap-2">
-                    <button class="btn btn-primary btn-small" data-accept="${r.id}">Accept</button>
-                    <button class="btn btn-outline btn-small" data-reject="${r.id}">Reject</button>
+                    <button type="button" class="btn btn-primary btn-small" data-accept="${Number(r.id)}">Accept</button>
+                    <button type="button" class="btn btn-outline btn-small" data-reject="${Number(r.id)}">Reject</button>
                 </div>
             </div>
         `).join('')}</div>`;
@@ -190,10 +202,6 @@ async function loadAthletes() {
             throw new Error(`HTTP ${response.status}`);
         }
 
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
         coachAthletes = await response.json();
         displayAthletes(coachAthletes);
     } catch (error) {
@@ -226,69 +234,54 @@ function displayAthletes(athletes) {
     container.innerHTML = athletes.map(athlete => `
         <div class="athlete-card">
             <div class="athlete-header">
-                <h3>${athlete.username}</h3>
+                <h3>${esc(athlete.username)}</h3>
                 <div class="info">
-                    <span class="badge badge-${athlete.sport_type}">${athlete.sport_type}</span>
-                    <span style="margin-left: 8px;">Level: ${athlete.skill_level}</span>
+                    <span class="badge badge-${esc(athlete.sport_type)}">${esc(athlete.sport_type)}</span>
+                    <span style="margin-left: 8px;">Level: ${esc(athlete.skill_level)}</span>
                 </div>
             </div>
             <div class="athlete-body">
                 <div class="athlete-stat">
                     <label>Email:</label>
-                    <value>${athlete.email}</value>
+                    <value>${esc(athlete.email)}</value>
                 </div>
                 <div class="athlete-stat">
-                    <label>Total Sessions:</label>
-                    <value id="sessions-${athlete.id}">-</value>
+                    <label>Sessions (30 days):</label>
+                    <value>${Number(athlete.this_month_sessions || 0)}</value>
+                </div>
+                <div class="athlete-stat">
+                    <label>All-time sessions:</label>
+                    <value>${Number(athlete.total_sessions || 0)}</value>
                 </div>
                 <div class="athlete-stat">
                     <label>Sports:</label>
-                    <value>${athlete.linked_sports.join(', ')}</value>
+                    <value>${esc((athlete.linked_sports || []).join(', '))}</value>
                 </div>
                 <div class="athlete-stat">
                     <label>Joined:</label>
-                    <value>${formatDate(athlete.created_at)}</value>
+                    <value>${esc(formatDate(athlete.created_at))}</value>
                 </div>
             </div>
             <div class="athlete-footer flex gap-2">
-                <button class="btn-view-details" onclick="viewAthleteDetails(${athlete.id})">
+                <button type="button" class="btn-view-details" data-view-athlete="${Number(athlete.id)}">
                     View Detailed Report
                 </button>
-                <button class="btn btn-outline btn-small" onclick="disconnectAthlete(${athlete.id}, '${athlete.username}')">
+                <button type="button" class="btn btn-outline btn-small" data-disconnect-athlete="${Number(athlete.id)}">
                     Disconnect
                 </button>
             </div>
         </div>
     `).join('');
 
-    // Load session counts for each athlete
-    athletes.forEach(athlete => {
-        loadAthleteMonthlyStats(athlete.id);
+    // Listeners instead of inline onclick, so no username is ever placed
+    // inside a JavaScript string in the markup.
+    container.querySelectorAll('[data-view-athlete]').forEach(btn => {
+        btn.addEventListener('click', () => viewAthleteDetails(Number(btn.dataset.viewAthlete)));
     });
-}
-
-/**
- * Load monthly stats for an athlete
- */
-async function loadAthleteMonthlyStats(athleteId) {
-    try {
-        const response = await fetchWithAuth(`${API_BASE_URL}/analytics/coach/athlete/${athleteId}/monthly-report`);
-
-        if (!response.ok) {
-            if (response.status === 401) {
-                return handleUnauthorized();
-            }
-            return;
-        }
-
-        const data = await response.json();
-        const element = document.getElementById(`sessions-${athleteId}`);
-        if (element) {
-            element.textContent = data.this_month_sessions;
-        }
-    } catch (error) {
-        console.error(`Error loading stats for athlete ${athleteId}:`, error);
-    }
+    container.querySelectorAll('[data-disconnect-athlete]').forEach(btn => {
+        const athlete = athletes.find(a => a.id === Number(btn.dataset.disconnectAthlete));
+        btn.addEventListener('click', () => disconnectAthlete(athlete.id, athlete.username));
+    });
 }
 
 /**
@@ -311,9 +304,9 @@ function displayTopPerformers(topPerformers) {
             ${topPerformers.map((performer, index) => `
                 <div class="performer-item">
                     <span class="performer-name">
-                        ${index + 1}. ${performer.username}
+                        ${index + 1}. ${esc(performer.username)}
                     </span>
-                    <span class="performer-score">${performer.avg_performance.toFixed(1)}%</span>
+                    <span class="performer-score">${pct(performer.avg_performance)}</span>
                 </div>
             `).join('')}
         </div>
@@ -321,8 +314,7 @@ function displayTopPerformers(topPerformers) {
 }
 
 /**
- * Disconnect an athlete from this coach (referenced via inline onclick
- * from the athlete card - see displayAthletes).
+ * Disconnect an athlete from this coach (wired up in displayAthletes).
  */
 async function disconnectAthlete(athleteId, username) {
     if (!confirm(`Disconnect ${username} from your athletes?`)) return;
@@ -344,6 +336,8 @@ async function disconnectAthlete(athleteId, username) {
 async function viewAthleteDetails(athleteId) {
     const modal = document.getElementById('detailModal');
     modal.classList.add('show');
+    document.getElementById('modalAthleteTitle').textContent = 'Loading report...';
+    document.getElementById('modalBody').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
 
     try {
         const response = await fetchWithAuth(`${API_BASE_URL}/analytics/coach/athlete/${athleteId}/monthly-report`);
@@ -373,30 +367,33 @@ async function viewAthleteDetails(athleteId) {
  */
 function displayAthleteDetails(report) {
     const stats = report.monthly_stats;
+    const range = stats.highest_performance === null || stats.highest_performance === undefined
+        ? 'N/A'
+        : `${pct(stats.lowest_performance)} – ${pct(stats.highest_performance)}`;
 
     const html = `
         <!-- Profile Section -->
         <div class="detail-section">
-            <div class="flex justify-between align-center">
+            <div class="flex justify-between align-center detail-section-header">
                 <h3 style="margin: 0; border: none; padding: 0;">👤 Athlete Profile</h3>
-                <button class="btn btn-outline btn-small" onclick="downloadCoachReportPdf(${report.athlete_id}, '${report.athlete_username}')">📄 Download PDF</button>
+                <button type="button" id="downloadCoachPdfBtn" class="btn btn-outline btn-small">📄 Download PDF</button>
             </div>
             <div class="stats-grid" style="margin-top: 15px;">
                 <div class="stat-box">
                     <label>Skill Level</label>
-                    <value>${report.skill_level}</value>
+                    <value>${esc(report.skill_level)}</value>
                 </div>
                 <div class="stat-box">
                     <label>Primary Sport</label>
-                    <value>${report.sport_type}</value>
+                    <value>${esc(report.sport_type)}</value>
                 </div>
                 <div class="stat-box">
                     <label>All-Time Sessions</label>
-                    <value>${report.total_sessions}</value>
+                    <value>${Number(report.total_sessions)}</value>
                 </div>
                 <div class="stat-box">
                     <label>Performance Rating</label>
-                    <value>${report.performance_rating.toFixed(1)}%</value>
+                    <value>${pct(report.performance_rating)}</value>
                 </div>
             </div>
         </div>
@@ -407,52 +404,38 @@ function displayAthleteDetails(report) {
             <div class="stats-grid">
                 <div class="stat-box">
                     <label>Total Sessions</label>
-                    <value>${stats.total_sessions}</value>
+                    <value>${Number(stats.total_sessions)}</value>
                 </div>
                 <div class="stat-box">
                     <label>Completed Sessions</label>
-                    <value>${stats.completed_sessions}</value>
+                    <value>${Number(stats.completed_sessions)}</value>
                 </div>
                 <div class="stat-box">
                     <label>Avg Performance</label>
-                    <value>${stats.avg_performance_score.toFixed(1)}%</value>
+                    <value>${pct(stats.avg_performance_score)}</value>
                 </div>
                 <div class="stat-box">
-                    <label>Training Hours</label>
-                    <value>${stats.total_training_hours}h</value>
+                    <label>Training Time</label>
+                    <value>${formatMinutes(stats.total_training_minutes)}</value>
                 </div>
             </div>
 
             <div class="stats-grid">
                 <div class="stat-box">
                     <label>Technique Accuracy</label>
-                    <value>${stats.avg_technique_accuracy.toFixed(1)}%</value>
+                    <value>${pct(stats.avg_technique_accuracy)}</value>
                 </div>
                 <div class="stat-box">
                     <label>Reaction Score</label>
-                    <value>${stats.avg_reaction_score !== null && stats.avg_reaction_score !== undefined ? stats.avg_reaction_score.toFixed(1) + '%' : 'N/A'}</value>
+                    <value>${pct(stats.avg_reaction_score)}</value>
                 </div>
                 <div class="stat-box">
                     <label>Balance Score</label>
-                    <value>${stats.avg_balance_score.toFixed(1)}%</value>
+                    <value>${pct(stats.avg_balance_score)}</value>
                 </div>
                 <div class="stat-box">
-                    <label>Highest Score</label>
-                    <value>${stats.highest_performance.toFixed(1)}%</value>
-                </div>
-            </div>
-
-            <div style="margin-top: 20px;">
-                <strong>📈 Performance Range:</strong>
-                <div style="margin-top: 8px; padding: 12px; background: #f8f9fa; border-radius: 6px;">
-                    <div style="margin-bottom: 8px;">
-                        <span style="color: #666;">Highest:</span> 
-                        <span style="font-weight: bold; color: #28a745;">${stats.highest_performance.toFixed(1)}%</span>
-                    </div>
-                    <div>
-                        <span style="color: #666;">Lowest:</span> 
-                        <span style="font-weight: bold; color: #dc3545;">${stats.lowest_performance.toFixed(1)}%</span>
-                    </div>
+                    <label>Score Range</label>
+                    <value>${range}</value>
                 </div>
             </div>
         </div>
@@ -461,6 +444,7 @@ function displayAthleteDetails(report) {
         <div class="detail-section">
             <h3>📋 Recent Sessions</h3>
             ${report.recent_sessions.length > 0 ? `
+                <div class="table-scroll">
                 <table class="sessions-table">
                     <thead>
                         <tr>
@@ -470,18 +454,19 @@ function displayAthleteDetails(report) {
                             <th>Duration</th>
                             <th>Performance</th>
                             <th>Status</th>
+                            <th><span class="sr-only">Open</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         ${report.recent_sessions.map(session => `
                             <tr>
-                                <td>${formatDate(session.start_time)}</td>
-                                <td><span class="badge badge-${session.sport_type}">${session.sport_type}</span></td>
-                                <td>${session.session_type}</td>
-                                <td>${session.duration_minutes}m</td>
+                                <td>${esc(formatDate(session.start_time))}</td>
+                                <td><span class="badge badge-${esc(session.sport_type)}">${esc(session.sport_type)}</span></td>
+                                <td>${esc(session.session_type)}</td>
+                                <td>${Number(session.duration_minutes || 0)}m</td>
                                 <td>
                                     <strong style="color: ${getScoreColor(session.performance_score)};">
-                                        ${session.performance_score.toFixed(1)}%
+                                        ${pct(session.performance_score)}
                                     </strong>
                                 </td>
                                 <td>
@@ -489,13 +474,15 @@ function displayAthleteDetails(report) {
                                         ${session.is_completed ? 'Completed' : 'In Progress'}
                                     </span>
                                 </td>
+                                <td><a href="session-detail.html?id=${Number(session.id)}" class="btn btn-outline btn-small">View</a></td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
+                </div>
             ` : `
                 <div class="empty-state">
-                    <p>No sessions recorded yet.</p>
+                    <p>No sessions in the last 30 days.</p>
                 </div>
             `}
         </div>
@@ -503,7 +490,7 @@ function displayAthleteDetails(report) {
         <!-- Feedback Section -->
         <div class="detail-section">
             <h3>💡 Coaching Feedback</h3>
-            <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; border-left: 4px solid #667eea;">
+            <div class="coaching-feedback">
                 ${generateCoachingFeedback(stats)}
             </div>
         </div>
@@ -515,14 +502,26 @@ function displayAthleteDetails(report) {
                 <p style="color: var(--text-secondary);">Loading notes...</p>
             </div>
             <div class="notes-composer">
-                <textarea id="noteComposerInput" class="form-textarea" placeholder="Leave a note for this athlete..."></textarea>
-                <button id="noteComposerSendBtn" class="btn btn-primary">Send</button>
+                <label for="noteComposerInput" class="sr-only">Note for this athlete</label>
+                <textarea id="noteComposerInput" class="form-textarea" maxlength="${NOTE_MAX_LENGTH}" placeholder="Leave a note for this athlete..."></textarea>
+                <button type="button" id="noteComposerSendBtn" class="btn btn-primary">Send</button>
             </div>
         </div>
     `;
 
     document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('downloadCoachPdfBtn').addEventListener('click', (e) => {
+        downloadCoachReportPdf(report.athlete_id, report.athlete_username, e.currentTarget);
+    });
     loadNotesForModal(report.athlete_id);
+}
+
+function formatMinutes(minutes) {
+    const total = Number(minutes || 0);
+    if (total < 60) return `${total} min`;
+    const hours = Math.floor(total / 60);
+    const rest = total % 60;
+    return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
 /**
@@ -534,46 +533,39 @@ async function loadNotesForModal(athleteId) {
     const sendBtn = document.getElementById('noteComposerSendBtn');
     const input = document.getElementById('noteComposerInput');
     if (!threadEl) return;
+    const updateCounter = attachNoteCounter(input);
 
     async function refresh() {
         try {
             const response = await fetchWithAuth(`${API_BASE_URL}/notes/athlete/${athleteId}`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const notes = await response.json();
-
-            threadEl.innerHTML = notes.length === 0
-                ? '<p style="color: var(--text-secondary);">No notes yet - start the conversation below.</p>'
-                : notes.map(n => `
-                    <div class="note-bubble ${n.is_coach ? 'from-coach' : 'from-athlete'}">
-                        <div class="note-meta">${n.author_username} (${n.is_coach ? 'Coach' : 'Athlete'}) - ${new Date(n.created_at).toLocaleString()}</div>
-                        <div class="note-message"></div>
-                    </div>
-                `).join('');
-
-            // Set message text via textContent (not template interpolation)
-            // to avoid rendering athlete/coach-authored note content as HTML.
-            const bubbles = threadEl.querySelectorAll('.note-message');
-            notes.forEach((n, i) => { if (bubbles[i]) bubbles[i].textContent = n.message; });
-
-            threadEl.scrollTop = threadEl.scrollHeight;
+            renderNotesThread(threadEl, notes, {
+                emptyText: 'No notes yet - start the conversation below.',
+                athleteLabel: 'Athlete',
+            });
         } catch (error) {
             console.error('Error loading notes:', error);
-            threadEl.innerHTML = '<p style="color: var(--danger-color);">Failed to load notes.</p>';
+            threadEl.textContent = 'Failed to load notes.';
         }
     }
 
     if (sendBtn) {
         sendBtn.onclick = async () => {
             const message = input.value.trim();
-            if (!message) return;
+            if (!message) {
+                showAlert('Write a message before sending.', 'error');
+                return;
+            }
             sendBtn.disabled = true;
             try {
-                const response = await fetchWithAuth(`${API_BASE_URL}/notes/athlete/${athleteId}`, {
-                    method: 'POST',
-                    body: JSON.stringify({ message }),
-                });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const error = await postNote(`${API_BASE_URL}/notes/athlete/${athleteId}`, { message });
+                if (error) {
+                    showAlert(error, 'error');
+                    return;
+                }
                 input.value = '';
+                if (updateCounter) updateCounter();
                 await refresh();
             } catch (error) {
                 console.error('Error posting note:', error);
@@ -591,46 +583,55 @@ async function loadNotesForModal(athleteId) {
  * Generate coaching feedback based on stats
  */
 function generateCoachingFeedback(stats) {
-    let feedback = [];
+    const feedback = [];
+    const perf = stats.avg_performance_score;
+    const tech = stats.avg_technique_accuracy;
+    const balance = stats.avg_balance_score;
 
-    // Performance feedback
-    if (stats.avg_performance_score >= 85) {
+    if (perf === null || perf === undefined) {
+        feedback.push('ℹ️ No scored sessions in the last 30 days yet.');
+    } else if (perf >= 85) {
         feedback.push('✅ Excellent performance! This athlete is one of your top performers.');
-    } else if (stats.avg_performance_score >= 70) {
+    } else if (perf >= 70) {
         feedback.push('👍 Good performance. Maintain the current training regime.');
-    } else if (stats.avg_performance_score >= 50) {
+    } else if (perf >= 50) {
         feedback.push('⚠️ Average performance. Consider increasing training frequency or intensity.');
     } else {
         feedback.push('❌ Below average performance. Recommend one-on-one coaching sessions.');
     }
 
-    // Technique feedback
-    if (stats.avg_technique_accuracy >= 80) {
-        feedback.push('✅ Technique accuracy is excellent!');
-    } else if (stats.avg_technique_accuracy < 60) {
-        feedback.push('⚠️ Technique accuracy needs improvement. Focus on form drills.');
+    if (tech !== null && tech !== undefined) {
+        if (tech >= 80) {
+            feedback.push('✅ Technique accuracy is excellent!');
+        } else if (tech < 60) {
+            feedback.push('⚠️ Technique accuracy needs improvement. Focus on form drills.');
+        }
     }
 
-    // Session frequency
     if (stats.total_sessions >= 8) {
-        feedback.push('✅ Great commitment with ' + stats.total_sessions + ' training sessions.');
+        feedback.push('✅ Great commitment with ' + Number(stats.total_sessions) + ' training sessions.');
     } else if (stats.total_sessions < 4) {
         feedback.push('⚠️ Low training frequency. Encourage more regular practice.');
     }
 
-    // Balance score
-    if (stats.avg_balance_score >= 80) {
-        feedback.push('✅ Balance and posture are excellent!');
-    } else if (stats.avg_balance_score < 60) {
-        feedback.push('⚠️ Balance score is below target. Include stability exercises in training.');
+    if (balance !== null && balance !== undefined) {
+        if (balance >= 80) {
+            feedback.push('✅ Balance and posture are excellent!');
+        } else if (balance < 60) {
+            feedback.push('⚠️ Balance score is below target. Include stability exercises in training.');
+        }
     }
 
-    return feedback.map(f => `<div style="margin-bottom: 10px; padding: 10px; background: white; border-radius: 4px;">${f}</div>`).join('');
+    // Fixed strings only (no user data), escaped anyway.
+    return feedback.map(f => `<div class="coaching-feedback-item">${esc(f)}</div>`).join('');
 }
 
 /**
  * Close detail modal
  */
+const modalCloseBtn = document.getElementById('modalCloseBtn');
+if (modalCloseBtn) modalCloseBtn.addEventListener('click', () => closeModal());
+
 function closeModal() {
     document.getElementById('detailModal').classList.remove('show');
 }
@@ -639,6 +640,7 @@ function closeModal() {
  * Get color based on score
  */
 function getScoreColor(score) {
+    if (score === null || score === undefined) return 'var(--text-secondary)';
     if (score >= 80) return '#28a745';
     if (score >= 60) return '#ffc107';
     return '#dc3545';
@@ -678,16 +680,30 @@ document.addEventListener('click', (e) => {
         closeModal();
     }
 });
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+});
 
 /**
- * Download a coach's PDF report for one athlete (referenced via inline
- * onclick from the athlete detail modal - see displayAthleteDetails).
+ * Download a coach's PDF report for one athlete.
  */
-async function downloadCoachReportPdf(athleteId, username) {
+async function downloadCoachReportPdf(athleteId, username, button) {
+    const originalText = button ? button.textContent : '';
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'Generating...';
+    }
     try {
-        await downloadFile(`${API_BASE_URL}/reports/coach/athlete/${athleteId}/pdf`, `${username}_coach_report.pdf`);
+        // The filename is only used locally; keep it to safe characters.
+        const safeName = String(username).replace(/[^A-Za-z0-9_.-]/g, '_');
+        await downloadFile(`${API_BASE_URL}/reports/coach/athlete/${athleteId}/pdf`, `${safeName}_coach_report.pdf`);
     } catch (error) {
         console.error('Error downloading coach report:', error);
         showAlert('Failed to download report', 'error');
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     }
 }

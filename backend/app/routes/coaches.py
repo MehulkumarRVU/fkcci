@@ -1,9 +1,13 @@
-from datetime import datetime
-from typing import List, Optional
+from collections import deque
+from datetime import datetime, timedelta
+from typing import Deque, Dict, List, Optional
 import secrets
+import threading
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -11,9 +15,51 @@ from ..models.athlete import Athlete
 from ..models.coach_connection_request import CoachConnectionRequest
 from ..models.coach_invite import CoachInvite
 from .auth import get_current_athlete
-from ..time_utils import utc_now
+from ..time_utils import as_utc, utc_now
 
 router = APIRouter(prefix="/api/coaches", tags=["Coaches"])
+
+# Invite-code policy (documented in COACH_FEATURE.md):
+# - 12 URL-safe characters from secrets.token_urlsafe(9): 72 random bits.
+# - A code stops working INVITE_CODE_TTL_DAYS after it was made, or as soon
+#   as the coach generates a new one.
+# - An athlete gets INVITE_JOIN_MAX_FAILURES wrong codes per
+#   INVITE_JOIN_WINDOW_SECONDS, on top of the global per-account rate limit.
+INVITE_CODE_BYTES = 9
+INVITE_CODE_TTL_DAYS = 7
+INVITE_JOIN_MAX_FAILURES = 10
+INVITE_JOIN_WINDOW_SECONDS = 15 * 60
+
+_join_failures: Dict[int, Deque[float]] = {}
+_join_failures_lock = threading.Lock()
+
+
+def _recent_join_failures(athlete_id: int, now: float) -> Deque[float]:
+    failures = _join_failures.setdefault(athlete_id, deque())
+    while failures and failures[0] <= now - INVITE_JOIN_WINDOW_SECONDS:
+        failures.popleft()
+    return failures
+
+
+def _check_join_attempts(athlete_id: int) -> None:
+    with _join_failures_lock:
+        failures = _recent_join_failures(athlete_id, time.monotonic())
+        if len(failures) >= INVITE_JOIN_MAX_FAILURES:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many incorrect invite codes. Try again in 15 minutes.",
+                headers={"Retry-After": str(INVITE_JOIN_WINDOW_SECONDS)},
+            )
+
+
+def _record_join_failure(athlete_id: int) -> None:
+    with _join_failures_lock:
+        now = time.monotonic()
+        _recent_join_failures(athlete_id, now).append(now)
+
+
+def _invite_expires_at(invite: CoachInvite) -> datetime:
+    return as_utc(invite.created_at) + timedelta(days=INVITE_CODE_TTL_DAYS)
 
 
 def _require_role(athlete: Athlete, role: str) -> None:
@@ -54,6 +100,7 @@ class ConnectionStatusOut(BaseModel):
 class InviteCodeOut(BaseModel):
     code: str
     created_at: datetime
+    expires_at: datetime
 
 
 @router.get("/search", response_model=List[CoachSummary])
@@ -95,7 +142,12 @@ def request_coach(
 
     new_request = CoachConnectionRequest(athlete_id=current_athlete.id, coach_id=coach_id, status="pending")
     db.add(new_request)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two requests at once: the database allows one pending per athlete.
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You already have a pending request")
     db.refresh(new_request)
     return new_request
 
@@ -203,12 +255,12 @@ def generate_invite_code(
         CoachInvite.coach_id == current_athlete.id, CoachInvite.revoked == False
     ).update({"revoked": True})
 
-    code = secrets.token_urlsafe(6)
+    code = secrets.token_urlsafe(INVITE_CODE_BYTES)
     invite = CoachInvite(coach_id=current_athlete.id, code=code, revoked=False)
     db.add(invite)
     db.commit()
     db.refresh(invite)
-    return InviteCodeOut(code=invite.code, created_at=invite.created_at)
+    return InviteCodeOut(code=invite.code, created_at=invite.created_at, expires_at=_invite_expires_at(invite))
 
 
 @router.get("/me/invite-code", response_model=Optional[InviteCodeOut])
@@ -221,9 +273,9 @@ def get_invite_code(
     invite = db.query(CoachInvite).filter(
         CoachInvite.coach_id == current_athlete.id, CoachInvite.revoked == False
     ).order_by(CoachInvite.created_at.desc()).first()
-    if not invite:
+    if not invite or _invite_expires_at(invite) <= utc_now():
         return None
-    return InviteCodeOut(code=invite.code, created_at=invite.created_at)
+    return InviteCodeOut(code=invite.code, created_at=invite.created_at, expires_at=_invite_expires_at(invite))
 
 
 @router.post("/join/{code}", response_model=CoachSummary)
@@ -237,14 +289,24 @@ def join_with_code(
     if current_athlete.coach_id is not None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You already have a coach")
 
-    invite = db.query(CoachInvite).filter(CoachInvite.code == code, CoachInvite.revoked == False).first()
-    if not invite:
+    _check_join_attempts(current_athlete.id)
+    invite = None
+    if len(code) <= 64:
+        invite = db.query(CoachInvite).filter(CoachInvite.code == code, CoachInvite.revoked == False).first()
+    if not invite or _invite_expires_at(invite) <= utc_now():
+        _record_join_failure(current_athlete.id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid or expired invite code")
 
     coach = db.query(Athlete).filter(Athlete.id == invite.coach_id, Athlete.role == "coach").first()
     if not coach:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Coach not found")
 
+    # Joining by code supersedes any pending request, so the athlete never has
+    # both a coach and a pending request at once.
+    db.query(CoachConnectionRequest).filter(
+        CoachConnectionRequest.athlete_id == current_athlete.id,
+        CoachConnectionRequest.status == "pending",
+    ).delete(synchronize_session=False)
     current_athlete.coach_id = coach.id
     db.commit()
     return coach

@@ -31,9 +31,11 @@ curl -X POST http://localhost:8080/api/auth/signup-coach \
    - Username: `athlete1`
    - Sport: `boxing`
    - Other details as desired
-3. This athlete will appear in coach's dashboard once the coach-athlete relationship is set
+3. Connect the athlete to the coach in one of two ways:
+   - **Invite code:** the coach copies the code from the Coach Dashboard; the athlete enters it under Profile → Coach. They connect immediately. Codes expire after 7 days.
+   - **Request:** the athlete searches for the coach on their Profile page and sends a request; the coach accepts it on the Coach Dashboard.
 
-**Note**: Currently, athletes are auto-assigned. In production, an admin system will allow coaches to explicitly assign athletes.
+**Note**: Athletes are never assigned automatically. See COACH_FEATURE.md for the full rules.
 
 ### Step 3: Access Coach Dashboard
 
@@ -144,13 +146,12 @@ When clicked, shows:
 - Verify token is valid in localStorage
 
 ### No athletes showing?
-- Athletes must be created to appear
-- Check if coach_id relationship is set correctly
-- Current system auto-assigns; future version will have explicit assignment
+- The athlete must connect first (invite code or accepted request)
+- Pending requests appear under "Pending Connection Requests", not in the athlete list
 
 ### Statistics show 0?
 - Athletes need to complete training sessions
-- Month tracking is based on session start_time
+- The 30-day window is based on when each session was created
 - Allow 30 days for monthly calculations
 
 ### API errors?
@@ -161,12 +162,10 @@ When clicked, shows:
 ## Next Steps
 
 1. **Extend Coach Features**
-   - Add athlete assignment interface
-   - Create export/PDF reports
    - Add performance charts
+   - Goal setting with athletes
 
 2. **Athlete Features**
-   - View coach-assigned feedback
    - Track progress vs coach goals
 
 3. **Admin Panel**

@@ -5,6 +5,7 @@ media_type="application/pdf".
 """
 import io
 from typing import Any, Dict, List, Optional
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -17,6 +18,14 @@ _title_style = ParagraphStyle("ReportTitle", parent=_styles["Title"], textColor=
 _heading_style = ParagraphStyle("ReportHeading", parent=_styles["Heading2"], textColor=colors.HexColor("#1e40af"))
 _body_style = _styles["BodyText"]
 _muted_style = ParagraphStyle("Muted", parent=_styles["BodyText"], textColor=colors.HexColor("#6b7280"), fontSize=9)
+
+
+def _text(value: Any) -> str:
+    """Escape a value for a Paragraph. Paragraph text is parsed as ReportLab's
+    XML-like markup, so a username like "<a href=...>" would otherwise inject a
+    link or break the PDF. Table cells are drawn as plain text and need no
+    escaping."""
+    return escape("" if value is None else str(value))
 
 
 def _fmt(value: Optional[float]) -> str:
@@ -42,8 +51,8 @@ def build_session_report(session: Any, athlete: Any) -> bytes:
     story = [
         Paragraph("PocketCoach AI - Session Report", _title_style),
         Spacer(1, 6),
-        Paragraph(f"Athlete: {athlete.username}", _body_style),
-        Paragraph(f"Sport: {session.sport_type} &nbsp;|&nbsp; Skill: {session.skill_name or 'N/A'}", _body_style),
+        Paragraph(f"Athlete: {_text(athlete.username)}", _body_style),
+        Paragraph(f"Sport: {_text(session.sport_type)} &nbsp;|&nbsp; Skill: {_text(session.skill_name or 'N/A')}", _body_style),
         Paragraph(f"Date: {session.start_time.strftime('%Y-%m-%d %H:%M') if session.start_time else 'N/A'}", _muted_style),
         Spacer(1, 16),
         Paragraph("Scores", _heading_style),
@@ -56,7 +65,7 @@ def build_session_report(session: Any, athlete: Any) -> bytes:
             ["Duration (minutes)", str(session.duration_minutes or 0)],
         ]),
         Spacer(1, 16),
-        Paragraph(f"Scoring engine: {session.scoring_version or 'v1'}", _muted_style),
+        Paragraph(f"Scoring engine: {_text(session.scoring_version or 'v1')}", _muted_style),
     ]
 
     if session.joint_summary:
@@ -85,8 +94,8 @@ def build_progress_report(athlete: Any, twin_data: Dict[str, Any], stats: Dict[s
     story = [
         Paragraph("PocketCoach AI - Progress Report", _title_style),
         Spacer(1, 6),
-        Paragraph(f"Athlete: {athlete.username}", _body_style),
-        Paragraph(f"Skill level: {athlete.skill_level} &nbsp;|&nbsp; Active sport: {athlete.sport_type}", _body_style),
+        Paragraph(f"Athlete: {_text(athlete.username)}", _body_style),
+        Paragraph(f"Skill level: {_text(athlete.skill_level)} &nbsp;|&nbsp; Active sport: {_text(athlete.sport_type)}", _body_style),
         Spacer(1, 16),
         Paragraph("Overview", _heading_style),
         _stat_table([
@@ -123,7 +132,8 @@ def build_progress_report(athlete: Any, twin_data: Dict[str, Any], stats: Dict[s
         story.append(Paragraph("Recurring Tendencies", _heading_style))
         for t in tendencies:
             story.append(Paragraph(
-                f"&bull; {t['joint']}: {t['high_count']} high-deviation, {t['medium_count']} medium-deviation frames",
+                f"&bull; {_text(t['joint'])}: {_text(t['high_count'])} high-deviation, "
+                f"{_text(t['medium_count'])} medium-deviation frames",
                 _body_style,
             ))
 
@@ -141,8 +151,8 @@ def build_coach_athlete_report(report: Any) -> bytes:
     story = [
         Paragraph("PocketCoach AI - Coach Report", _title_style),
         Spacer(1, 6),
-        Paragraph(f"Athlete: {report.athlete_username}", _body_style),
-        Paragraph(f"Sport: {report.sport_type} &nbsp;|&nbsp; Skill level: {report.skill_level}", _body_style),
+        Paragraph(f"Athlete: {_text(report.athlete_username)}", _body_style),
+        Paragraph(f"Sport: {_text(report.sport_type)} &nbsp;|&nbsp; Skill level: {_text(report.skill_level)}", _body_style),
         Spacer(1, 16),
         Paragraph("Last 30 Days", _heading_style),
         _stat_table([

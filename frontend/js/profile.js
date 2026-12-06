@@ -318,8 +318,8 @@ if (coachSearchBtn) {
                 ? '<p style="color: var(--text-secondary);">No coaches found.</p>'
                 : coaches.map(c => `
                     <div class="flex justify-between align-center" style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
-                        <span>${c.username}</span>
-                        <button class="btn btn-primary btn-small" data-coach-id="${c.id}">Request</button>
+                        <span class="request-name">${escapeHtml(c.username)}</span>
+                        <button type="button" class="btn btn-primary btn-small" data-coach-id="${Number(c.id)}">Request</button>
                     </div>
                 `).join('');
 
@@ -331,8 +331,8 @@ if (coachSearchBtn) {
                             method: 'POST',
                         });
                         if (!reqResp.ok) {
-                            const err = await reqResp.json();
-                            throw new Error(err.detail || 'Failed to send request');
+                            const err = await reqResp.json().catch(() => null);
+                            throw new Error(apiErrorMessage(err, 'Failed to send request'));
                         }
                         showAlert('Connection request sent!', 'success');
                         await loadCoachConnection();
@@ -360,8 +360,8 @@ if (joinInviteBtn) {
                 method: 'POST',
             });
             if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.detail || 'Failed to join with that code');
+                const err = await response.json().catch(() => null);
+                throw new Error(apiErrorMessage(err, 'Failed to join with that code'));
             }
             showAlert('Connected with your coach!', 'success');
             await loadCoachConnection();
@@ -509,12 +509,12 @@ document.getElementById('updatePreferencesForm').addEventListener('submit', asyn
                 return handleUnauthorized();
             }
             const errorData = await response.json();
-            throw new Error(errorData.detail || 'Failed to update preferences');
+            throw new Error(apiErrorMessage(errorData, 'Failed to update preferences'));
         }
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.detail || 'Failed to update preferences');
+            throw new Error(apiErrorMessage(errorData, 'Failed to update preferences'));
         }
 
         const athlete = await response.json();
@@ -656,13 +656,11 @@ function showAlert(message, type = 'info') {
     const alertClass = type === 'success' ? 'alert-success' : 
                       type === 'error' ? 'alert-error' : 'alert-info';
 
-    const alertHTML = `
-        <div class="alert ${alertClass}">
-            ${message}
-        </div>
-    `;
-
-    alertContainer.innerHTML = alertHTML;
+    // textContent: messages can include server-provided text.
+    const alert = document.createElement('div');
+    alert.className = `alert ${alertClass}`;
+    alert.textContent = message;
+    alertContainer.replaceChildren(alert);
 
     setTimeout(() => {
         alertContainer.innerHTML = '';

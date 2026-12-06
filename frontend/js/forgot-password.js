@@ -38,7 +38,10 @@ function showAlert(message, type = 'info') {
     const alertContainer = document.getElementById('alertContainer');
     if (!alertContainer) return;
     const alertClass = type === 'success' ? 'alert-success' : type === 'error' ? 'alert-error' : 'alert-info';
-    alertContainer.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+    const alert = document.createElement('div');
+    alert.className = `alert ${alertClass}`;
+    alert.textContent = message;
+    alertContainer.replaceChildren(alert);
     setTimeout(() => { alertContainer.innerHTML = ''; }, 5000);
 }
 

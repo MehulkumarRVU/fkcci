@@ -51,7 +51,8 @@
                 <p style="color: var(--text-secondary);">Loading notes...</p>
             </div>
             <div class="notes-composer">
-                <textarea id="dashboardNoteInput" class="form-textarea" placeholder="Reply to your coach..."></textarea>
+                <label for="dashboardNoteInput" class="sr-only">Reply to your coach</label>
+                <textarea id="dashboardNoteInput" class="form-textarea" maxlength="5000" placeholder="Reply to your coach..."></textarea>
                 <button id="dashboardNoteSendBtn" class="btn btn-primary">Send</button>
             </div>
         </div>
@@ -109,7 +110,7 @@
     </div>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=6"></script>
-    <script src="../js/dashboard.js?v=5"></script>
+    <script src="../js/auth-utils.js?v=7"></script>
+    <script src="../js/dashboard.js?v=6"></script>
 </body>
 </html>

@@ -167,23 +167,32 @@ def get_session(
     current_athlete: Athlete = Depends(get_current_athlete),
     db: Session = Depends(get_db)
 ):
-    """Get a specific session by ID"""
-    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
-    
-    if not session:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Session not found"
-        )
-    
-    # Ensure the session belongs to the current athlete
-    if session.athlete_id != current_athlete.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to access this session"
-        )
-    
+    """Get a specific session by ID: the owner, or their current coach (read-only)."""
+    session, _ = load_viewable_session(session_id, current_athlete, db)
     return session
+
+
+def load_viewable_session(session_id: int, viewer: Athlete, db: Session):
+    """Return (session, owner) if `viewer` may read it, else raise 404/403.
+
+    Readers are the athlete who owns the session and the coach that athlete is
+    connected to right now (checked against the database on every request, so
+    disconnecting revokes access immediately). Changing or deleting a session
+    stays owner-only.
+    """
+    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+
+    if session.athlete_id == viewer.id:
+        return session, viewer
+
+    if viewer.role == "coach":
+        owner = db.query(Athlete).filter(Athlete.id == session.athlete_id).first()
+        if owner is not None and owner.coach_id == viewer.id:
+            return session, owner
+
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to access this session")
 
 
 @router.put("/{session_id}", response_model=SessionResponse)

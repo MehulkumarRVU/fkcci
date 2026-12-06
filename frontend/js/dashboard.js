@@ -109,47 +109,41 @@ async function loadDashboardNotes(athleteId) {
     const sendBtn = document.getElementById('dashboardNoteSendBtn');
     const input = document.getElementById('dashboardNoteInput');
     if (!threadEl) return;
+    const updateCounter = attachNoteCounter(input);
+    const errorEl = noteErrorElement(input);
 
     async function refresh() {
         try {
             const response = await fetchWithAuth(`${API_URL}/api/notes/athlete/${athleteId}`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const notes = await response.json();
-
-            threadEl.innerHTML = notes.length === 0
-                ? '<p style="color: var(--text-secondary);">No notes yet.</p>'
-                : notes.map(n => `
-                    <div class="note-bubble ${n.is_coach ? 'from-coach' : 'from-athlete'}">
-                        <div class="note-meta">${n.author_username} (${n.is_coach ? 'Coach' : 'You'}) - ${new Date(n.created_at).toLocaleString()}</div>
-                        <div class="note-message"></div>
-                    </div>
-                `).join('');
-
-            const bubbles = threadEl.querySelectorAll('.note-message');
-            notes.forEach((n, i) => { if (bubbles[i]) bubbles[i].textContent = n.message; });
-
-            threadEl.scrollTop = threadEl.scrollHeight;
+            renderNotesThread(threadEl, await response.json(), { emptyText: 'No notes yet.', athleteLabel: 'You' });
         } catch (error) {
             console.error('Error loading notes:', error);
-            threadEl.innerHTML = '<p style="color: var(--danger-color);">Failed to load notes.</p>';
+            threadEl.textContent = 'Failed to load notes.';
         }
     }
 
     if (sendBtn) {
         sendBtn.addEventListener('click', async () => {
             const message = input.value.trim();
-            if (!message) return;
+            errorEl.textContent = '';
+            if (!message) {
+                errorEl.textContent = 'Write a message before sending.';
+                return;
+            }
             sendBtn.disabled = true;
             try {
-                const response = await fetchWithAuth(`${API_URL}/api/notes/athlete/${athleteId}`, {
-                    method: 'POST',
-                    body: JSON.stringify({ message }),
-                });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const error = await postNote(`${API_URL}/api/notes/athlete/${athleteId}`, { message });
+                if (error) {
+                    errorEl.textContent = error;
+                    return;
+                }
                 input.value = '';
+                if (updateCounter) updateCounter();
                 await refresh();
             } catch (error) {
                 console.error('Error posting note:', error);
+                errorEl.textContent = 'Failed to send note.';
             } finally {
                 sendBtn.disabled = false;
             }

@@ -175,6 +175,116 @@ document.addEventListener('click', (event) => {
     void logout();
 }, true);
 
+// ---- Safe rendering helpers -------------------------------------------
+// Anything that came from a user (usernames, emails, skill levels, notes,
+// session data) must reach the page as text, never as HTML. Prefer
+// textContent; when a template string is unavoidable, pass every value
+// through escapeHtml().
+function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Readable message from a FastAPI error body: a string detail, or the first
+// entry of a 422 validation list (without pydantic's "Value error, " prefix).
+function apiErrorMessage(body, fallback = 'Something went wrong') {
+    const detail = body && body.detail;
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail) && detail.length > 0) {
+        const first = detail[0];
+        const msg = first && typeof first.msg === 'string' ? first.msg : '';
+        const field = first && Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : '';
+        if (/at most \d+ characters/.test(msg) && field === 'message') {
+            return `Message is too long (max ${NOTE_MAX_LENGTH} characters)`;
+        }
+        if (msg) return msg.replace(/^Value error, /, '');
+    }
+    return fallback;
+}
+
+const NOTE_MAX_LENGTH = 5000;
+
+// Renders a coach<->athlete notes thread with DOM nodes and textContent only.
+// selfLabel is how the viewer's own non-coach messages are labelled.
+function renderNotesThread(threadEl, notes, { emptyText = 'No notes yet.', athleteLabel = 'Athlete' } = {}) {
+    threadEl.replaceChildren();
+    if (!notes || notes.length === 0) {
+        const empty = document.createElement('p');
+        empty.style.color = 'var(--text-secondary)';
+        empty.textContent = emptyText;
+        threadEl.appendChild(empty);
+        return;
+    }
+    for (const note of notes) {
+        const bubble = document.createElement('div');
+        bubble.className = `note-bubble ${note.is_coach ? 'from-coach' : 'from-athlete'}`;
+        const meta = document.createElement('div');
+        meta.className = 'note-meta';
+        meta.textContent = `${note.author_username} (${note.is_coach ? 'Coach' : athleteLabel}) - ${new Date(note.created_at).toLocaleString()}`;
+        const message = document.createElement('div');
+        message.className = 'note-message';
+        message.textContent = note.message;
+        bubble.append(meta, message);
+        threadEl.appendChild(bubble);
+    }
+    threadEl.scrollTop = threadEl.scrollHeight;
+}
+
+// Caps a note textarea at NOTE_MAX_LENGTH and shows a live "n / 5000" counter
+// under it. The server enforces the same limit and rejects (never truncates)
+// longer messages.
+function attachNoteCounter(textarea) {
+    if (!textarea || textarea.dataset.counterAttached) return;
+    textarea.dataset.counterAttached = '1';
+    textarea.maxLength = NOTE_MAX_LENGTH;
+    const counter = document.createElement('div');
+    counter.className = 'note-char-counter';
+    counter.setAttribute('aria-live', 'polite');
+    const update = () => {
+        const used = textarea.value.length;
+        counter.textContent = `${used} / ${NOTE_MAX_LENGTH}`;
+        counter.classList.toggle('near-limit', used > NOTE_MAX_LENGTH * 0.9);
+    };
+    textarea.addEventListener('input', update);
+    const composer = textarea.closest('.notes-composer');
+    (composer || textarea).insertAdjacentElement('afterend', counter);
+    update();
+    return update;
+}
+
+// A small error line under a note composer (created once, reused).
+function noteErrorElement(textarea) {
+    const composer = textarea.closest('.notes-composer') || textarea;
+    let el = composer.parentElement.querySelector('.note-error');
+    if (!el) {
+        el = document.createElement('p');
+        el.className = 'note-error';
+        el.setAttribute('role', 'alert');
+        composer.insertAdjacentElement('afterend', el);
+    }
+    return el;
+}
+
+// Posts a note and returns null on success or a readable error message.
+async function postNote(url, payload) {
+    const response = await fetchWithAuth(url, { method: 'POST', body: JSON.stringify(payload) });
+    if (response.ok) return null;
+    let body = null;
+    try { body = await response.json(); } catch (_) { /* non-JSON error */ }
+    return apiErrorMessage(body, `Couldn't send the note (error ${response.status}).`);
+}
+
+window.escapeHtml = escapeHtml;
+window.apiErrorMessage = apiErrorMessage;
+window.renderNotesThread = renderNotesThread;
+window.attachNoteCounter = attachNoteCounter;
+window.postNote = postNote;
+window.noteErrorElement = noteErrorElement;
+window.NOTE_MAX_LENGTH = NOTE_MAX_LENGTH;
 window.getAuthToken = getAuthToken;
 window.refreshAccessToken = refreshAccessToken;
 window.fetchWithAuth = fetchWithAuth;

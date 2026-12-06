@@ -144,7 +144,7 @@ if (loginFormElement) {
                 let errorMessage = 'Login failed';
                 try {
                     const errorData = JSON.parse(responseText);
-                    errorMessage = errorData.detail || errorMessage;
+                    errorMessage = apiErrorMessage(errorData, errorMessage);
                 } catch (parseError) {
                     errorMessage = responseText || errorMessage;
                 }
@@ -262,7 +262,7 @@ if (signupFormElement) {
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.detail || 'Signup failed');
+                throw new Error(apiErrorMessage(error, 'Signup failed'));
             }
 
             // Show success message
@@ -291,13 +291,11 @@ function showAlert(message, type = 'info') {
     const alertClass = type === 'success' ? 'alert-success' : 
                       type === 'error' ? 'alert-error' : 'alert-info';
 
-    const alertHTML = `
-        <div class="alert ${alertClass}">
-            ${message}
-        </div>
-    `;
-
-    alertContainer.innerHTML = alertHTML;
+    // textContent: messages can include server-provided text.
+    const alert = document.createElement('div');
+    alert.className = `alert ${alertClass}`;
+    alert.textContent = message;
+    alertContainer.replaceChildren(alert);
 
     // Auto-remove after 5 seconds
     setTimeout(() => {

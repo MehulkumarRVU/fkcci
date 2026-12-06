@@ -88,7 +88,8 @@
                     <p style="color: var(--text-secondary);">Loading notes...</p>
                 </div>
                 <div class="notes-composer">
-                    <textarea id="sessionNoteInput" class="form-textarea" placeholder="Add a note about this session..."></textarea>
+                    <label for="sessionNoteInput" class="sr-only">Note about this session</label>
+                    <textarea id="sessionNoteInput" class="form-textarea" maxlength="5000" placeholder="Add a note about this session..."></textarea>
                     <button id="sessionNoteSendBtn" class="btn btn-primary">Send</button>
                 </div>
             </div>
@@ -96,7 +97,7 @@
     </div>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=6"></script>
-    <script src="../js/session-detail.js?v=4"></script>
+    <script src="../js/auth-utils.js?v=7"></script>
+    <script src="../js/session-detail.js?v=5"></script>
 </body>
 </html>

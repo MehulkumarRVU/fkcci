@@ -110,11 +110,11 @@ function renderJointBreakdown(jointSummary) {
         const mediumPct = total > 0 ? Math.round(((counts.medium || 0) / total) * 100) : 0;
         return `
             <div class="flex justify-between align-center" style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
-                <span>${name}</span>
+                <span>${escapeHtml(name)}</span>
                 <span style="font-size: 0.85rem;">
-                    <span style="color: var(--danger-color);">${counts.high || 0} high</span> &middot;
-                    <span style="color: var(--warning-color);">${counts.medium || 0} medium</span> &middot;
-                    <span style="color: var(--text-secondary);">${counts.low || 0} good</span>
+                    <span style="color: var(--danger-color);">${Number(counts.high || 0)} high</span> &middot;
+                    <span style="color: var(--warning-color);">${Number(counts.medium || 0)} medium</span> &middot;
+                    <span style="color: var(--text-secondary);">${Number(counts.low || 0)} good</span>
                     ${total > 0 ? `(${highPct}% high, ${mediumPct}% medium)` : ''}
                 </span>
             </div>
@@ -146,8 +146,8 @@ function renderAnalysisDetails(sessionData) {
 
     content.innerHTML = rows.map(([label, value]) => `
         <div class="flex justify-between" style="padding: 0.35rem 0;">
-            <span style="color: var(--text-secondary);">${label}</span>
-            <span>${value}</span>
+            <span style="color: var(--text-secondary);">${escapeHtml(label)}</span>
+            <span>${escapeHtml(value)}</span>
         </div>
     `).join('');
 }
@@ -156,45 +156,46 @@ async function loadSessionNotes(session) {
     const threadEl = document.getElementById('sessionNotesThread');
     const sendBtn = document.getElementById('sessionNoteSendBtn');
     const input = document.getElementById('sessionNoteInput');
+    const updateCounter = attachNoteCounter(input);
+    const errorEl = noteErrorElement(input);
 
     async function refresh() {
         try {
             const response = await fetchWithAuth(`${API_URL}/api/notes/athlete/${session.athlete_id}?session_id=${session.id}`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const notes = await response.json();
-
-            threadEl.innerHTML = notes.length === 0
-                ? '<p style="color: var(--text-secondary);">No notes for this session yet.</p>'
-                : notes.map(n => `
-                    <div class="note-bubble ${n.is_coach ? 'from-coach' : 'from-athlete'}">
-                        <div class="note-meta">${n.author_username} (${n.is_coach ? 'Coach' : 'Athlete'}) - ${new Date(n.created_at).toLocaleString()}</div>
-                        <div class="note-message"></div>
-                    </div>
-                `).join('');
-
-            const bubbles = threadEl.querySelectorAll('.note-message');
-            notes.forEach((n, i) => { if (bubbles[i]) bubbles[i].textContent = n.message; });
-
+            renderNotesThread(threadEl, await response.json(), {
+                emptyText: 'No notes for this session yet.',
+                athleteLabel: 'Athlete',
+            });
         } catch (error) {
             console.error('Error loading session notes:', error);
-            threadEl.innerHTML = '<p style="color: var(--danger-color);">Failed to load notes.</p>';
+            threadEl.textContent = 'Failed to load notes.';
         }
     }
 
     sendBtn.addEventListener('click', async () => {
         const message = input.value.trim();
-        if (!message) return;
+        errorEl.textContent = '';
+        if (!message) {
+            errorEl.textContent = 'Write a message before sending.';
+            return;
+        }
         sendBtn.disabled = true;
         try {
-            const response = await fetchWithAuth(`${API_URL}/api/notes/athlete/${session.athlete_id}`, {
-                method: 'POST',
-                body: JSON.stringify({ message, session_id: session.id }),
+            const error = await postNote(`${API_URL}/api/notes/athlete/${session.athlete_id}`, {
+                message,
+                session_id: session.id,
             });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (error) {
+                errorEl.textContent = error;
+                return;
+            }
             input.value = '';
+            if (updateCounter) updateCounter();
             await refresh();
         } catch (error) {
             console.error('Error posting note:', error);
+            errorEl.textContent = 'Failed to send note.';
         } finally {
             sendBtn.disabled = false;
         }

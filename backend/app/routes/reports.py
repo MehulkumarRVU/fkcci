@@ -1,13 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models.session import Session as SessionModel
 from ..models.athlete import Athlete
 from ..services.pdf_service import build_session_report, build_progress_report, build_coach_athlete_report
 from ..services.profile_twin_service import get_athlete_twin
 from .auth import get_current_athlete
-from .sessions import get_session_stats
+from .sessions import get_session_stats, load_viewable_session
 from .analytics import build_athlete_monthly_report
 
 router = APIRouter(prefix="/api/reports", tags=["Reports"])
@@ -27,14 +26,9 @@ def download_session_report(
     current_athlete: Athlete = Depends(get_current_athlete),
     db: Session = Depends(get_db),
 ):
-    """PDF report for one of the current athlete's own sessions."""
-    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-    if session.athlete_id != current_athlete.id:
-        raise HTTPException(status_code=403, detail="Not authorized to access this session")
-
-    pdf_bytes = build_session_report(session, current_athlete)
+    """PDF report for one session: its owner, or the owner's current coach."""
+    session, owner = load_viewable_session(session_id, current_athlete, db)
+    pdf_bytes = build_session_report(session, owner)
     return _pdf_response(pdf_bytes, f"session_{session_id}_report.pdf")
 
 

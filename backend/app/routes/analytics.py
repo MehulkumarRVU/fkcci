@@ -27,6 +27,10 @@ def get_my_profile_twin(
 
 
 # Pydantic Models
+# Scores are Optional: a completed session has no score when the server could
+# not measure it (unsupported sport, low pose confidence, ended before
+# scoring). Averages only include measured values and are None when there are
+# none, so one unscored session can't break a report.
 class SessionSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -38,23 +42,24 @@ class SessionSummary(BaseModel):
     end_time: Optional[datetime]
     duration_minutes: int
     is_completed: bool
-    performance_score: float
-    technique_accuracy: float
+    performance_score: Optional[float] = None
+    technique_accuracy: Optional[float] = None
     reaction_score: Optional[float] = None
-    balance_score: float
+    balance_score: Optional[float] = None
 
 class MonthlyStats(BaseModel):
     athlete_id: int
     athlete_username: str
     total_sessions: int
     completed_sessions: int
-    avg_performance_score: float
-    avg_technique_accuracy: float
+    avg_performance_score: Optional[float] = None
+    avg_technique_accuracy: Optional[float] = None
     avg_reaction_score: Optional[float] = None
-    avg_balance_score: float
-    highest_performance: float
-    lowest_performance: float
-    total_training_hours: int
+    avg_balance_score: Optional[float] = None
+    highest_performance: Optional[float] = None
+    lowest_performance: Optional[float] = None
+    total_training_minutes: int = 0
+    total_training_hours: float = 0.0
 
 
 class AthleteReport(BaseModel):
@@ -70,23 +75,66 @@ class AthleteReport(BaseModel):
     recent_sessions: List[SessionSummary]
 
 
-# Routes
-@router.get("/coach/athletes", response_model=List[dict])
-def get_coach_athletes(
-    current_athlete: Athlete = Depends(get_current_athlete),
-    db: Session = Depends(get_db)
-):
-    """Get all athletes coached by the current coach"""
+RECENT_WINDOW_DAYS = 30
+
+
+def _require_coach(current_athlete: Athlete) -> None:
     if current_athlete.role != "coach":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only coaches can access this endpoint"
         )
 
-    athletes = db.query(Athlete).filter(
-        Athlete.coach_id == current_athlete.id,
-        Athlete.role == "athlete"
-    ).all()
+
+def _window_start() -> datetime:
+    return utc_now() - timedelta(days=RECENT_WINDOW_DAYS)
+
+
+def _measured(values) -> List[float]:
+    return [v for v in values if v is not None]
+
+
+def _average(values) -> Optional[float]:
+    measured = _measured(values)
+    return round(sum(measured) / len(measured), 2) if measured else None
+
+
+def _coached_athletes(coach: Athlete, db: Session) -> List[Athlete]:
+    """The coach's currently connected athletes, ordered for stable output."""
+    return (
+        db.query(Athlete)
+        .filter(Athlete.coach_id == coach.id, Athlete.role == "athlete")
+        .order_by(Athlete.username.asc(), Athlete.id.asc())
+        .all()
+    )
+
+
+# Routes
+@router.get("/coach/athletes", response_model=List[dict])
+def get_coach_athletes(
+    current_athlete: Athlete = Depends(get_current_athlete),
+    db: Session = Depends(get_db)
+):
+    """The current coach's athletes, with their 30-day and all-time session
+    counts (two grouped queries, so the dashboard needs no per-athlete calls)."""
+    _require_coach(current_athlete)
+    athletes = _coached_athletes(current_athlete, db)
+    athlete_ids = [a.id for a in athletes]
+
+    all_time, this_month = {}, {}
+    if athlete_ids:
+        all_time = dict(
+            db.query(SessionModel.athlete_id, func.count(SessionModel.id))
+            .filter(SessionModel.athlete_id.in_(athlete_ids))
+            .group_by(SessionModel.athlete_id)
+            .all()
+        )
+        this_month = dict(
+            db.query(SessionModel.athlete_id, func.count(SessionModel.id))
+            .filter(SessionModel.athlete_id.in_(athlete_ids), SessionModel.created_at >= _window_start())
+            .group_by(SessionModel.athlete_id)
+            .all()
+        )
 
     return [
         {
@@ -96,7 +144,9 @@ def get_coach_athletes(
             "skill_level": athlete.skill_level,
             "sport_type": athlete.sport_type,
             "linked_sports": athlete.linked_sports.split(',') if athlete.linked_sports else [],
-            "created_at": athlete.created_at
+            "created_at": athlete.created_at,
+            "total_sessions": all_time.get(athlete.id, 0),
+            "this_month_sessions": this_month.get(athlete.id, 0),
         }
         for athlete in athletes
     ]
@@ -106,11 +156,7 @@ def build_athlete_monthly_report(athlete_id: int, current_athlete: Athlete, db: 
     """Shared data-gathering for the monthly report - used by both the JSON
     endpoint below and the coach PDF export route, so the 30-day aggregation
     logic exists in exactly one place."""
-    if current_athlete.role != "coach":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only coaches can access this endpoint"
-        )
+    _require_coach(current_athlete)
 
     athlete = db.query(Athlete).filter(Athlete.id == athlete_id).first()
     if not athlete:
@@ -119,57 +165,46 @@ def build_athlete_monthly_report(athlete_id: int, current_athlete: Athlete, db: 
             detail="Athlete not found"
         )
 
-    # Check if this athlete is coached by the current coach
+    # Checked against the database on every request, so a coach loses access
+    # the moment either side disconnects.
     if athlete.coach_id != current_athlete.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You don't have permission to view this athlete's data"
         )
 
-    # Get all sessions for this athlete
-    all_sessions = db.query(SessionModel).filter(
-        SessionModel.athlete_id == athlete_id
-    ).order_by(SessionModel.created_at.desc()).all()
-
-    # Filter sessions from past 30 days
-    thirty_days_ago = utc_now() - timedelta(days=30)
-    recent_sessions = [s for s in all_sessions if as_utc(s.created_at) >= thirty_days_ago]
-
-    # Calculate monthly statistics
+    total_sessions = (
+        db.query(func.count(SessionModel.id)).filter(SessionModel.athlete_id == athlete_id).scalar() or 0
+    )
+    window_start = _window_start()
+    recent_sessions = (
+        db.query(SessionModel)
+        .filter(SessionModel.athlete_id == athlete_id, SessionModel.created_at >= window_start)
+        .order_by(SessionModel.created_at.desc(), SessionModel.id.desc())
+        .all()
+    )
+    # SQLite drops timezones; re-check the boundary in Python on aware datetimes.
+    recent_sessions = [s for s in recent_sessions if as_utc(s.created_at) >= window_start]
     completed_sessions = [s for s in recent_sessions if s.is_completed]
 
-    if completed_sessions:
-        avg_perf = sum(s.performance_score for s in completed_sessions) / len(completed_sessions)
-        avg_tech = sum(s.technique_accuracy for s in completed_sessions) / len(completed_sessions)
-        # reaction_score is nullable (honest "not measured" instead of a
-        # fabricated number) - average only over sessions where it was
-        # actually measured.
-        measured_reactions = [s.reaction_score for s in completed_sessions if s.reaction_score is not None]
-        avg_react = sum(measured_reactions) / len(measured_reactions) if measured_reactions else None
-        avg_balance = sum(s.balance_score for s in completed_sessions) / len(completed_sessions)
-        highest_perf = max(s.performance_score for s in completed_sessions)
-        lowest_perf = min(s.performance_score for s in completed_sessions)
-        total_hours = sum(s.duration_minutes or 0 for s in completed_sessions) // 60
-    else:
-        avg_perf = avg_tech = avg_react = avg_balance = 0.0
-        highest_perf = lowest_perf = 0.0
-        total_hours = 0
+    performances = _measured(s.performance_score for s in completed_sessions)
+    training_minutes = sum(s.duration_minutes or 0 for s in completed_sessions)
 
     monthly_stats = MonthlyStats(
         athlete_id=athlete_id,
         athlete_username=athlete.username,
         total_sessions=len(recent_sessions),
         completed_sessions=len(completed_sessions),
-        avg_performance_score=round(avg_perf, 2),
-        avg_technique_accuracy=round(avg_tech, 2),
-        avg_reaction_score=round(avg_react, 2) if avg_react is not None else None,
-        avg_balance_score=round(avg_balance, 2),
-        highest_performance=round(highest_perf, 2),
-        lowest_performance=round(lowest_perf, 2),
-        total_training_hours=total_hours
+        avg_performance_score=_average(performances),
+        avg_technique_accuracy=_average(s.technique_accuracy for s in completed_sessions),
+        avg_reaction_score=_average(s.reaction_score for s in completed_sessions),
+        avg_balance_score=_average(s.balance_score for s in completed_sessions),
+        highest_performance=round(max(performances), 2) if performances else None,
+        lowest_performance=round(min(performances), 2) if performances else None,
+        total_training_minutes=training_minutes,
+        total_training_hours=round(training_minutes / 60, 1),
     )
 
-    # Get summary of recent 10 sessions
     recent_summary = [
         SessionSummary(
             id=s.id,
@@ -191,12 +226,12 @@ def build_athlete_monthly_report(athlete_id: int, current_athlete: Athlete, db: 
     return AthleteReport(
         athlete_id=athlete_id,
         athlete_username=athlete.username,
-        skill_level=athlete.skill_level,
+        skill_level=athlete.skill_level or "beginner",
         sport_type=athlete.sport_type,
         linked_sports=athlete.linked_sports.split(',') if athlete.linked_sports else [],
-        total_sessions=len(all_sessions),
+        total_sessions=total_sessions,
         this_month_sessions=len(recent_sessions),
-        performance_rating=athlete.performance_rating,
+        performance_rating=athlete.performance_rating or 0.0,
         monthly_stats=monthly_stats,
         recent_sessions=recent_summary
     )
@@ -217,72 +252,61 @@ def get_coach_summary(
     current_athlete: Athlete = Depends(get_current_athlete),
     db: Session = Depends(get_db)
 ):
-    """Get overall summary of all coached athletes"""
-    if current_athlete.role != "coach":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only coaches can access this endpoint"
-        )
+    """Summary of the coach's athletes over the last 30 days.
 
-    coached_athletes = db.query(Athlete).filter(
-        Athlete.coach_id == current_athlete.id,
-        Athlete.role == "athlete"
-    ).all()
+    One query for athletes and one for their sessions; everything else is
+    computed in memory. Ties are broken by username so the leaderboard order
+    is stable between requests.
+    """
+    _require_coach(current_athlete)
+    coached_athletes = _coached_athletes(current_athlete, db)
+    usernames = {a.id: a.username for a in coached_athletes}
 
-    athlete_ids = [a.id for a in coached_athletes]
-    
-    if not athlete_ids:
+    if not coached_athletes:
         return {
             "total_athletes": 0,
             "total_sessions_this_month": 0,
-            "avg_performance_across_athletes": 0.0,
+            "completed_sessions_this_month": 0,
+            "avg_performance_across_athletes": None,
             "most_active_athlete": None,
             "top_performers": []
         }
 
-    thirty_days_ago = utc_now() - timedelta(days=30)
-    
-    # Get statistics for all athletes
-    monthly_sessions = db.query(SessionModel).filter(
-        SessionModel.athlete_id.in_(athlete_ids),
-        SessionModel.created_at >= thirty_days_ago
-    ).all()
-
+    window_start = _window_start()
+    monthly_sessions = [
+        s for s in db.query(SessionModel).filter(
+            SessionModel.athlete_id.in_(list(usernames)),
+            SessionModel.created_at >= window_start,
+        ).all()
+        if as_utc(s.created_at) >= window_start
+    ]
     completed = [s for s in monthly_sessions if s.is_completed]
-    avg_performance = sum(s.performance_score for s in completed) / len(completed) if completed else 0
 
-    # Find most active athlete
     session_counts = {}
+    scores_by_athlete = {}
     for s in monthly_sessions:
         session_counts[s.athlete_id] = session_counts.get(s.athlete_id, 0) + 1
-    
-    most_active_id = max(session_counts, key=session_counts.get) if session_counts else None
+    for s in completed:
+        if s.performance_score is not None:
+            scores_by_athlete.setdefault(s.athlete_id, []).append(s.performance_score)
+
     most_active = None
-    if most_active_id:
-        athlete = db.query(Athlete).filter(Athlete.id == most_active_id).first()
-        most_active = {"username": athlete.username, "sessions": session_counts[most_active_id]}
+    if session_counts:
+        most_active_id = min(session_counts, key=lambda aid: (-session_counts[aid], usernames[aid]))
+        most_active = {"username": usernames[most_active_id], "sessions": session_counts[most_active_id]}
 
-    # Get top performers
-    athlete_avg_scores = {}
-    for athlete_id in athlete_ids:
-        athlete_sessions = [s for s in monthly_sessions if s.athlete_id == athlete_id and s.is_completed]
-        if athlete_sessions:
-            avg_score = sum(s.performance_score for s in athlete_sessions) / len(athlete_sessions)
-            athlete_avg_scores[athlete_id] = avg_score
-
-    top_performers = []
-    for athlete_id, avg_score in sorted(athlete_avg_scores.items(), key=lambda x: x[1], reverse=True)[:5]:
-        athlete = db.query(Athlete).filter(Athlete.id == athlete_id).first()
-        top_performers.append({
-            "username": athlete.username,
-            "avg_performance": round(avg_score, 2)
-        })
+    averages = {aid: sum(scores) / len(scores) for aid, scores in scores_by_athlete.items()}
+    ranked = sorted(averages, key=lambda aid: (-averages[aid], usernames[aid]))[:5]
+    top_performers = [
+        {"username": usernames[aid], "avg_performance": round(averages[aid], 2)}
+        for aid in ranked
+    ]
 
     return {
         "total_athletes": len(coached_athletes),
         "total_sessions_this_month": len(monthly_sessions),
         "completed_sessions_this_month": len(completed),
-        "avg_performance_across_athletes": round(avg_performance, 2),
+        "avg_performance_across_athletes": _average(s.performance_score for s in completed),
         "most_active_athlete": most_active,
         "top_performers": top_performers
     }

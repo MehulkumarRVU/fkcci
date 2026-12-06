@@ -1,19 +1,22 @@
 from typing import List, Optional
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models.athlete import Athlete
 from ..models.coach_note import CoachNote
+from ..models.session import Session as SessionModel
+from ..validation import NOTE_MAX_LENGTH
 from .auth import get_current_athlete
 
 router = APIRouter(prefix="/api/notes", tags=["Notes"])
 
 
 class NoteCreate(BaseModel):
-    message: str
+    # Over-long messages are rejected (422), never silently truncated.
+    message: str = Field(max_length=NOTE_MAX_LENGTH)
     session_id: Optional[int] = None
 
 
@@ -49,6 +52,7 @@ def _check_thread_access(athlete_id: int, current_athlete: Athlete, db: Session)
 def get_notes(
     athlete_id: int,
     session_id: Optional[int] = None,
+    limit: int = Query(200, ge=1, le=500),
     current_athlete: Athlete = Depends(get_current_athlete),
     db: Session = Depends(get_db),
 ):
@@ -57,7 +61,10 @@ def get_notes(
     query = db.query(CoachNote).filter(CoachNote.athlete_id == athlete_id)
     if session_id is not None:
         query = query.filter(CoachNote.session_id == session_id)
-    notes = query.order_by(CoachNote.created_at.asc()).all()
+    # The most recent `limit` messages, returned oldest first.
+    notes = list(reversed(
+        query.order_by(CoachNote.created_at.desc(), CoachNote.id.desc()).limit(limit).all()
+    ))
 
     author_ids = {n.author_id for n in notes}
     authors = {a.id: a for a in db.query(Athlete).filter(Athlete.id.in_(author_ids)).all()} if author_ids else {}
@@ -88,6 +95,16 @@ def post_note(
 
     if not note.message or not note.message.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message cannot be empty")
+
+    if note.session_id is not None:
+        # The thread is scoped to athlete_id, so a note may only point at one
+        # of that athlete's own sessions.
+        session = db.query(SessionModel).filter(SessionModel.id == note.session_id).first()
+        if session is None or session.athlete_id != athlete_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Session does not belong to this athlete",
+            )
 
     new_note = CoachNote(
         athlete_id=athlete_id,

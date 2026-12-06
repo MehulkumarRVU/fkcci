@@ -19,6 +19,7 @@ from ..sports_registry import is_valid_sport, VALID_SPORTS
 from ..services.auth_service import AuthService, PasswordHashCapacityExceeded
 from ..services.email_service import send_password_reset_email
 from ..adaptive_training import AdaptiveProfileInput
+from ..validation import DominantHand, Password, SkillLevel, Username, validate_password
 from ..time_utils import as_utc, utc_now
 
 try:
@@ -36,11 +37,11 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 # Pydantic Models
 class AthleteCreate(BaseModel):
     email: EmailStr
-    username: str
-    password: str
-    sport_type: str  # table_tennis, boxing, or badminton
-    skill_level: Optional[str] = "beginner"
-    dominant_hand: Optional[str] = "right"
+    username: Username
+    password: Password
+    sport_type: str  # validated against the sports registry in the route
+    skill_level: Optional[SkillLevel] = "beginner"
+    dominant_hand: Optional[DominantHand] = "right"
     height: Optional[float] = None
     weight: Optional[float] = None
     adaptive_profile: Optional[AdaptiveProfileInput] = None
@@ -48,8 +49,8 @@ class AthleteCreate(BaseModel):
 
 class CoachCreate(BaseModel):
     email: EmailStr
-    username: str
-    password: str
+    username: Username
+    password: Password
 
 
 class CoachResponse(BaseModel):
@@ -85,8 +86,8 @@ class AthleteResponse(BaseModel):
 class AthleteProfileUpdate(BaseModel):
     sport_type: Optional[str] = None
     linked_sports: Optional[List[str]] = None
-    skill_level: Optional[str] = None
-    dominant_hand: Optional[str] = None
+    skill_level: Optional[SkillLevel] = None
+    dominant_hand: Optional[DominantHand] = None
     height: Optional[float] = None
     weight: Optional[float] = None
     training_frequency_per_week: Optional[int] = None
@@ -300,8 +301,8 @@ async def signup(athlete_data: AthleteCreate, db: Session = Depends(get_db)):
         role="athlete",
         sport_type=athlete_data.sport_type,
         linked_sports=athlete_data.sport_type,
-        skill_level=athlete_data.skill_level,
-        dominant_hand=athlete_data.dominant_hand,
+        skill_level=athlete_data.skill_level or "beginner",
+        dominant_hand=athlete_data.dominant_hand or "right",
         height=athlete_data.height,
         weight=athlete_data.weight,
         adaptive_mode_enabled=bool(athlete_data.adaptive_profile and athlete_data.adaptive_profile.enabled),
@@ -615,8 +616,10 @@ async def confirm_password_reset(payload: PasswordResetConfirm, db: Session = De
     if not prt:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token")
 
-    if len(payload.new_password) < 6:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be at least 6 characters")
+    try:
+        validate_password(payload.new_password)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
 
     athlete_id = prt.athlete_id
     db.rollback()

@@ -54,18 +54,19 @@
         <div class="section-title">Invite Code</div>
         <div class="card">
             <p style="color: var(--text-secondary);">Share this code with an athlete so they can connect with you instantly.</p>
-            <div class="flex gap-2 align-center mt-2">
+            <div class="flex gap-2 align-center mt-2 invite-code-row">
                 <code id="inviteCodeValue" style="font-size: 1.1rem; padding: 0.4rem 0.75rem; background: var(--light-bg); border-radius: 0.375rem;">-</code>
                 <button id="copyInviteCodeBtn" class="btn btn-outline btn-small" type="button">Copy</button>
                 <button id="regenerateInviteCodeBtn" class="btn btn-outline btn-small" type="button">Generate New Code</button>
             </div>
+            <p id="inviteCodeExpiry" class="invite-code-expiry"></p>
         </div>
 
         <!-- Pending Connection Requests Section -->
         <div class="section-title">Pending Connection Requests</div>
         <div id="pendingRequestsContainer">
             <div class="card">
-                <p style="color: var(--text-secondary);">No pending requests.</p>
+                <p style="color: var(--text-secondary);">Loading requests...</p>
             </div>
         </div>
 
@@ -87,11 +88,11 @@
     </div>
 
     <!-- Detail Modal -->
-    <div id="detailModal" class="modal">
+    <div id="detailModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalAthleteTitle">
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="modalAthleteTitle">Athlete Details</h2>
-                <button class="modal-close" onclick="closeModal()">&times;</button>
+                <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close report">&times;</button>
             </div>
             <div class="modal-body" id="modalBody">
                 <div class="loading">
@@ -102,7 +103,7 @@
     </div>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=6"></script>
-    <script src="../js/admin.js?v=4"></script>
+    <script src="../js/auth-utils.js?v=7"></script>
+    <script src="../js/admin.js?v=5"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -65,6 +66,8 @@ def ensure_compatibility_columns(connection) -> None:
         """
     ))
 
+    ensure_coach_indexes(connection)
+
     if connection.dialect.name != "postgresql":
         return
 
@@ -97,6 +100,48 @@ def ensure_compatibility_columns(connection) -> None:
     }
     for statement in indexes.values():
         connection.execute(text(statement))
+
+
+COACH_INDEXES = {
+    "ix_coach_notes_athlete_id_created_at":
+        "CREATE INDEX IF NOT EXISTS ix_coach_notes_athlete_id_created_at ON coach_notes (athlete_id, created_at)",
+    "ix_coach_requests_coach_id_status":
+        "CREATE INDEX IF NOT EXISTS ix_coach_requests_coach_id_status ON coach_connection_requests (coach_id, status)",
+    "ix_coach_requests_athlete_id_status":
+        "CREATE INDEX IF NOT EXISTS ix_coach_requests_athlete_id_status ON coach_connection_requests (athlete_id, status)",
+    "ix_coach_invites_coach_id":
+        "CREATE INDEX IF NOT EXISTS ix_coach_invites_coach_id ON coach_invites (coach_id)",
+}
+# At most one pending connection request per athlete, enforced by the database
+# so two simultaneous requests can't both get through. Partial unique indexes
+# work on both SQLite and PostgreSQL.
+ONE_PENDING_REQUEST_INDEX = (
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_coach_requests_one_pending_per_athlete "
+    "ON coach_connection_requests (athlete_id) WHERE status = 'pending'"
+)
+
+
+def ensure_coach_indexes(connection) -> None:
+    """Additive and idempotent: creates indexes only, never changes rows.
+    To undo, DROP INDEX each name above."""
+    tables = set(inspect(connection).get_table_names())
+    if not {"coach_notes", "coach_connection_requests", "coach_invites"} <= tables:
+        return
+    for statement in COACH_INDEXES.values():
+        connection.execute(text(statement))
+    # If existing rows already break the rule (duplicate pending requests from
+    # before this index), skip it instead of failing startup; the API still
+    # refuses a second pending request.
+    savepoint = connection.begin_nested()
+    try:
+        connection.execute(text(ONE_PENDING_REQUEST_INDEX))
+        savepoint.commit()
+    except Exception:
+        savepoint.rollback()
+        logging.getLogger(__name__).warning(
+            "Skipped ux_coach_requests_one_pending_per_athlete: an athlete already has "
+            "more than one pending coach request. Resolve the duplicates, then restart."
+        )
 
 
 def get_db():
