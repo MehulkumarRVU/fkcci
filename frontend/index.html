@@ -26,13 +26,35 @@
 
     <!-- Hero Section -->
     <section class="hero">
-        <div class="container">
-            <h1>Your AI-Powered Sports Coach</h1>
-            <p>Real-time technique correction across 37 sports, from racket sports to martial arts to fitness training</p>
-            <p>Master your form. Improve your performance. Train smarter.</p>
-            <div class="flex gap-2 justify-center mt-2">
-                <a href="pages/login.html" class="btn btn-large btn-secondary">Start Training Now</a>
-                <a href="pages/demo.html" class="btn btn-large btn-outline" style="border-color: white; color: white;">Try It Live (No Sign Up)</a>
+        <div class="container hero-grid">
+            <div class="hero-copy">
+                <h1>Your AI-Powered Sports Coach</h1>
+                <p>Real-time technique correction across 37 sports, from racket sports to martial arts to fitness training</p>
+                <p>Master your form. Improve your performance. Train smarter.</p>
+                <div class="flex gap-2 mt-2 hero-actions">
+                    <a href="pages/login.html" class="btn btn-large btn-secondary">Start Training Now</a>
+                    <a href="pages/demo.html" class="btn btn-large btn-outline" style="border-color: white; color: white;">Try It Live (No Sign Up)</a>
+                </div>
+            </div>
+
+            <!-- 3D pose skeleton (drawn by js/pose-hero.js) -->
+            <div class="hero-stage" id="poseStage">
+                <div class="pose-tabs" role="group" aria-label="Choose a movement">
+                    <button type="button" class="pose-tab" data-pose="boxing" aria-pressed="true">Boxing</button>
+                    <button type="button" class="pose-tab" data-pose="squat" aria-pressed="false">Squat</button>
+                    <button type="button" class="pose-tab" data-pose="stretch" aria-pressed="false">Stretch</button>
+                </div>
+                <div class="pose-view">
+                    <canvas id="poseCanvas" tabindex="0" role="img" aria-label="3D pose skeleton throwing a boxing jab-cross. Use the left and right arrow keys to rotate."></canvas>
+                    <span class="pose-label pose-label-a" id="poseLabelA" aria-hidden="true">elbow</span>
+                    <span class="pose-label pose-label-b" id="poseLabelB" aria-hidden="true">knee</span>
+                </div>
+                <div class="pose-card">
+                    <p class="pose-card-title"><span class="pose-dot" aria-hidden="true"></span><span id="poseCardTitle">Jab-cross</span></p>
+                    <p class="pose-row"><span id="poseMetricA">Lead elbow</span><strong id="poseValueA">&ndash;</strong></p>
+                    <p class="pose-row"><span id="poseMetricB">Front knee</span><strong id="poseValueB">&ndash;</strong></p>
+                </div>
+                <p class="pose-hint">Illustrative 3D demo. Drag to rotate.</p>
             </div>
         </div>
     </section>
@@ -200,5 +222,6 @@
         updateLandingNav();
     </script>
     <script src="js/app.js"></script>
+    <script src="js/pose-hero.js?v=1" defer></script>
 </body>
 </html>
