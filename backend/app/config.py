@@ -1,3 +1,5 @@
+import os
+
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from typing import Annotated, List, Optional
@@ -26,8 +28,21 @@ class Settings(BaseSettings):
     POSTGRES_DB: Optional[str] = Field(None)
 
     # Rate limiting
+    # Per client IP, for requests without a valid access token (login,
+    # signup, public pages).
     RATE_LIMIT_REQUESTS: int = Field(60)
     RATE_LIMIT_WINDOW_SECONDS: int = Field(60)
+    # Per account, for requests with a valid access token. Counted by account
+    # rather than IP so people sharing one Wi-Fi don't share one limit. A live
+    # session sends about one request a second, so this leaves headroom.
+    RATE_LIMIT_ACCOUNT_REQUESTS: int = Field(180, gt=0)
+    # Header holding the real client IP, set by a proxy that overwrites any
+    # value the client sends. On Render (which sets RENDER=true) Cloudflare
+    # sits in front and sets CF-Connecting-IP. Elsewhere it is empty and the
+    # entry added to X-Forwarded-For by the nearest proxy is used instead.
+    CLIENT_IP_HEADER: str = Field(
+        default_factory=lambda: "cf-connecting-ip" if os.environ.get("RENDER") else ""
+    )
     RATE_LIMIT_KEY_PREFIX: str = Field("pocketcoach:rl")
     # Unset by default: rate limiting falls back to in-memory. Docker Compose,
     # CI and .env.example set REDIS_URL explicitly.

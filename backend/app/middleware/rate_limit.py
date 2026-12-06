@@ -4,8 +4,8 @@ import time
 import inspect
 from typing import Dict, Optional
 
+from jose import JWTError, jwt
 from redis.exceptions import RedisError
-from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -29,14 +29,15 @@ class InMemoryBucket:
         self.hits: Dict[str, list[float]] = {}
         self.lock = asyncio.Lock()
 
-    async def hit(self, key: str) -> tuple[bool, int]:
+    async def hit(self, key: str, limit: Optional[int] = None) -> tuple[bool, int]:
+        limit = self.max if limit is None else limit
         now = time.time()
         async with self.lock:
             timestamps = [timestamp for timestamp in self.hits.get(key, []) if timestamp > now - self.window]
             timestamps.append(now)
             self.hits[key] = timestamps
-            remaining = max(0, self.max - len(timestamps))
-            return len(timestamps) <= self.max, remaining
+            remaining = max(0, limit - len(timestamps))
+            return len(timestamps) <= limit, remaining
 
 
 class RedisBucket:
@@ -45,10 +46,11 @@ class RedisBucket:
         self.max = max_requests
         self.window = window
 
-    async def hit(self, key: str) -> tuple[bool, int]:
+    async def hit(self, key: str, limit: Optional[int] = None) -> tuple[bool, int]:
+        limit = self.max if limit is None else limit
         count = await self.redis.eval(_INCREMENT_WITH_EXPIRY, 1, key, self.window)
-        allowed = count <= self.max
-        return allowed, max(0, self.max - count)
+        allowed = count <= limit
+        return allowed, max(0, limit - count)
 
 
 class RateLimitMiddleware:
@@ -56,6 +58,8 @@ class RateLimitMiddleware:
         self.app = app
         self.requests = settings.RATE_LIMIT_REQUESTS
         self.window = settings.RATE_LIMIT_WINDOW_SECONDS
+        self.account_requests = settings.RATE_LIMIT_ACCOUNT_REQUESTS
+        self.client_ip_header = settings.CLIENT_IP_HEADER.strip().lower().encode("latin-1")
         self.redis_url = settings.REDIS_URL
         self.connect_timeout = settings.REDIS_CONNECT_TIMEOUT_SECONDS
         self.retry_interval = settings.REDIS_RETRY_INTERVAL_SECONDS
@@ -117,18 +121,63 @@ class RateLimitMiddleware:
             self._redis_retry_after = time.monotonic() + self.retry_interval
             return self.bucket
 
-    async def _hit(self, key: str) -> tuple[bool, int]:
+    async def _hit(self, key: str, limit: int) -> tuple[bool, int]:
         bucket = await self._get_bucket()
         if isinstance(bucket, RedisBucket):
             try:
-                return await bucket.hit(key)
+                return await bucket.hit(key, limit)
             except RedisError:
                 logger.warning("Redis rate limiting failed; falling back to in-memory rate limiting", exc_info=True)
                 await self._close_redis()
                 self.bucket = InMemoryBucket(self.requests, self.window)
                 self._redis_retry_after = time.monotonic() + self.retry_interval
-                return await self.bucket.hit(key)
-        return await bucket.hit(key)
+                return await self.bucket.hit(key, limit)
+        return await bucket.hit(key, limit)
+
+    @staticmethod
+    def _header(scope: Scope, name: bytes) -> Optional[str]:
+        for key, value in scope.get("headers") or ():
+            if key.lower() == name:
+                return value.decode("latin-1")
+        return None
+
+    def _account(self, scope: Scope) -> Optional[str]:
+        """The username in a valid access token, or None.
+
+        The signature and expiry are checked, so a forged or expired token
+        can't buy a fresh bucket; it is counted against the client IP.
+        """
+        authorization = self._header(scope, b"authorization") or ""
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not token:
+            return None
+        try:
+            payload = jwt.decode(token.strip(), settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        except JWTError:
+            return None
+        subject = payload.get("sub")
+        return subject if isinstance(subject, str) and subject else None
+
+    def _client_ip(self, scope: Scope) -> str:
+        """The client IP, taken only from values a client cannot forge.
+
+        Uvicorn runs with --forwarded-allow-ips=* (for X-Forwarded-Proto), so
+        scope["client"] holds the leftmost X-Forwarded-For entry, which the
+        client writes itself. Use the configured proxy header (Cloudflare's
+        CF-Connecting-IP on Render), else the entry the nearest proxy appended
+        to X-Forwarded-For, else the socket peer.
+        """
+        if self.client_ip_header:
+            value = (self._header(scope, self.client_ip_header) or "").strip()
+            if value:
+                return value
+        forwarded = self._header(scope, b"x-forwarded-for")
+        if forwarded:
+            hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+            if hops:
+                return hops[-1]
+        client = scope.get("client")
+        return client[0] if client else "unknown"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -144,9 +193,12 @@ class RateLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request = Request(scope, receive=receive)
-        ip = request.client.host if request.client else "unknown"
-        allowed, _ = await self._hit(f"{self._key_prefix}{ip}")
+        account = self._account(scope)
+        if account is not None:
+            key, limit = f"{self._key_prefix}acct:{account}", self.account_requests
+        else:
+            key, limit = f"{self._key_prefix}ip:{self._client_ip(scope)}", self.requests
+        allowed, _ = await self._hit(key, limit)
         if not allowed:
             response = JSONResponse(
                 {"detail": "Rate limit exceeded"},
