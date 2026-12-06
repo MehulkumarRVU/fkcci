@@ -80,4 +80,39 @@ Active" card widened the page by 134 px at 1366 px.
 
 ## 3. Production verification
 
-Not yet run. Results will be added after deployment.
+Run on 2026-12-06 against https://fkcci.vercel.app and
+https://pocketcoach-ai-backend.onrender.com after commit d88f44e was
+deployed. Test accounts: `qa_live_c_7f78a6`, `qa_live_a1_7f78a6`,
+`qa_live_a2_7f78a6`.
+
+**Live API: 31/31 passed.**
+
+| Area | Checks |
+| --- | --- |
+| Validation | HTML username (athlete and coach), 2-character username, 5-character password, `<script>` skill level → 422 |
+| Invite codes | 12 characters with `expires_at` (7 days); wrong code → 404; join → 200 |
+| Coach session access | Connected athlete's session → 200, its PDF → 200; edit → 403 |
+| IDOR | Unconnected athlete's session and monthly report → 403; another athlete's session → 403 |
+| Coach analytics | Athlete list has `total_sessions` / `this_month_sessions`; summary → 200 |
+| Notes | 5,000 characters → 201; 5,001 → 422; whitespace → 400; another athlete's session → 400; `?limit=1` returns the newest; other athlete reading the thread → 403 |
+| Revocation | After disconnect: session, PDF and notes → 403 |
+
+**Live browser (Chrome, headless): 18/18 passed.**
+
+- The athlete dashboard at 320 px shows a `<script>alert(1)</script>` note
+  as plain text: no script element, no dialog. Character counter present.
+  No horizontal overflow.
+- The coach dashboard at 320 px and 1366 px lists the athlete. The report
+  modal shows the note as text and links to the session page. No overflow.
+- The coach can open the athlete's session page.
+- No alert or confirm dialogs and no page errors.
+
+The first browser run failed 2 checks because the test script saved the
+athlete's account before connecting them to the coach, so the dashboard's
+cached `coach_id` was empty. The script was corrected to reload the account
+after joining. The app itself refreshes that cache when the profile page,
+where athletes join, is opened.
+
+Not checkable from outside: old usernames containing markup in the
+production database (needs database access; see
+`backend/scripts/audit_account_fields.py`).
