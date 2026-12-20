@@ -133,12 +133,16 @@ class RepCounter {
         const rightKnee = landmarks[26];
         if (!leftKnee || !rightKnee) return;
 
-        this.kneeHeightBuffer.push((leftKnee.y + rightKnee.y) / 2);
+        // Knee height in body units, so the same hop counts at any distance from the camera.
+        const unit = PoseBody.bodyUnit(landmarks);
+        if (!unit) return;
+        this.kneeHeightBuffer.push((leftKnee.y + rightKnee.y) / 2 / unit);
         if (this.kneeHeightBuffer.length > 3) this.kneeHeightBuffer.shift();
 
         if (this.kneeHeightBuffer.length === 3) {
             const [prev, mid, next] = this.kneeHeightBuffer;
-            if (mid < prev - 0.02 && mid < next - 0.02) {
+            const rise = PoseThresholds.body.jumpKneeRiseMin;
+            if (mid < prev - rise && mid < next - rise) {
                 this.jumps++;
             }
         }

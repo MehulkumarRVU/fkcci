@@ -3,6 +3,8 @@ from ..base_analyzer import BaseAnalyzer
 from ..shared.mirroring import get_dominant_and_off_side
 from ..shared.skill_profiles import effective_min, scale_penalty
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import HIP_ROTATION_MIN, TENNIS_HEAD_OFFSET_MAX, TENNIS_KNEE_LEVEL_DIFF_MAX
 
 
 class TennisAnalyzer(BaseAnalyzer):
@@ -28,12 +30,14 @@ class TennisAnalyzer(BaseAnalyzer):
             if PoseUtils.is_confident(nose) and PoseUtils.is_confident(left_shoulder) and PoseUtils.is_confident(right_shoulder):
                 mid_shoulder_x = (left_shoulder["x"] + right_shoulder["x"]) / 2
                 delta, msg = self.check_max(
-                    abs(nose["x"] - mid_shoulder_x), 0.07, skill_level, penalty=10,
+                    in_body_units(abs(nose["x"] - mid_shoulder_x), body_unit(landmarks)),
+                    TENNIS_HEAD_OFFSET_MAX, skill_level, penalty=10,
                     pass_msg="✅ Good toss alignment under control.",
                     fail_msg="⚠️ Toss alignment off - try to toss vertically in front of your body.",
                 )
                 technique_score += delta
-                feedback.append(msg)
+                if msg:
+                    feedback.append(msg)
 
             elb_angle = PoseUtils.calculate_angle_safe(dom.shoulder, dom.elbow, dom.wrist)
             delta, msg = self.check_range(
@@ -63,18 +67,19 @@ class TennisAnalyzer(BaseAnalyzer):
 
         # Footwork & weight transfer hints
         if PoseUtils.is_confident(dom.hip) and PoseUtils.is_confident(_off.hip):
-            hip_diff = abs(dom.hip["x"] - _off.hip["x"])
+            hip_diff = in_body_units(abs(dom.hip["x"] - _off.hip["x"]), body_unit(landmarks))
             delta, msg = self.check_min(
-                hip_diff, 0.12, skill_level, penalty=6,
+                hip_diff, HIP_ROTATION_MIN, skill_level, penalty=6,
                 pass_msg="✅ Good weight shift across hips.",
                 fail_msg="⚠️ Increase weight transfer for more power.",
             )
             technique_score += delta
-            feedback.append(msg)
+            if msg:
+                feedback.append(msg)
 
         if PoseUtils.is_confident(dom.knee) and PoseUtils.is_confident(_off.knee):
-            knee_diff = abs(dom.knee["y"] - _off.knee["y"])
-            if knee_diff > 0.06:
+            knee_diff = in_body_units(abs(dom.knee["y"] - _off.knee["y"]), body_unit(landmarks))
+            if knee_diff is not None and knee_diff > TENNIS_KNEE_LEVEL_DIFF_MAX:
                 feedback.append("⚠️ Uneven knee heights - check landing and balance.")
                 technique_score -= scale_penalty(4.0, skill_level)
 

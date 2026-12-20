@@ -6,6 +6,8 @@ from ..shared.reference_compare import classify_deviation
 from ..shared.scoring import combine_scores
 from ..shared.skill_profiles import effective_min, scale_penalty
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import HIP_ROTATION_MIN
 
 
 def _side_landmarks(landmarks, side):
@@ -104,14 +106,16 @@ class BoxingAnalyzer(BaseAnalyzer):
                     technique_score -= scale_penalty(15.0, skill_level)
 
             if skill_name == "Cross" and PoseUtils.is_confident(left_hip) and PoseUtils.is_confident(right_hip):
-                hip_rotation = abs(left_hip["x"] - right_hip["x"])
+                # Hips turned toward the camera look wider; measured in body units.
+                hip_rotation = in_body_units(abs(left_hip["x"] - right_hip["x"]), body_unit(landmarks))
                 delta, msg = self.check_min(
-                    hip_rotation, 0.1, skill_level, penalty=10,
+                    hip_rotation, HIP_ROTATION_MIN, skill_level, penalty=10,
                     pass_msg="✅ Good hip rotation.",
                     fail_msg="⚠️ Rotate hips more for power.",
                 )
                 technique_score += delta
-                feedback.append(msg)
+                if msg:
+                    feedback.append(msg)
 
         if "Hook" in skill_name:
             left_elbow_angle = PoseUtils.calculate_angle_safe(left_shoulder, left_elbow, left_wrist)

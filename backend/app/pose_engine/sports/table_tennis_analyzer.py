@@ -6,6 +6,8 @@ from ..shared.reference_compare import classify_deviation
 from ..shared.scoring import combine_scores
 from ..shared.skill_profiles import scale_penalty
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import TABLE_TENNIS_ELBOW_DROP_MAX
 
 
 class TableTennisAnalyzer(BaseAnalyzer):
@@ -62,7 +64,8 @@ class TableTennisAnalyzer(BaseAnalyzer):
             deviations[L[f"{prefix}_KNEE"]] = severity
 
         if PoseUtils.is_confident(dom.elbow) and PoseUtils.is_confident(dom.shoulder):
-            if dom.elbow["y"] > dom.shoulder["y"] + 0.1:
+            elbow_drop = in_body_units(dom.elbow["y"] - dom.shoulder["y"], body_unit(landmarks))
+            if elbow_drop is not None and elbow_drop > TABLE_TENNIS_ELBOW_DROP_MAX:
                 feedback.append("❌ Elbow too low - keep it up.")
                 technique_score -= scale_penalty(15.0, skill_level)
 

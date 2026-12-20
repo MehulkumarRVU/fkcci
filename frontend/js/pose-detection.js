@@ -433,6 +433,14 @@ class PoseDetector {
         return this.fps;
     }
 
+    // Camera frame size in pixels ({width: 0, height: 0} until the video has
+    // metadata). Landmark x/y are fractions of width/height, so angle maths
+    // needs it - see pose-aspect.js.
+    getFrameSize() {
+        const video = this.videoElement;
+        return { width: (video && video.videoWidth) || 0, height: (video && video.videoHeight) || 0 };
+    }
+
     // Convert landmarks to simple format for API. Rounded to 4 decimal
     // places (a tenth of a pixel on a 1000 px frame): MediaPipe returns ~17
     // digits, which roughly doubled the JSON sent over mobile data.

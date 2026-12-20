@@ -144,7 +144,9 @@ class SportsAnalyzer {
 
         if (leftWrist && rightWrist && leftShoulder && rightShoulder) {
             const avgShoulderY = (leftShoulder.y + rightShoulder.y) / 2;
-            if (leftWrist.y > avgShoulderY + 0.1 || rightWrist.y > avgShoulderY + 0.1) {
+            const unit = PoseBody.bodyUnit(landmarks);
+            const wristDrop = PoseBody.inBodyUnits(Math.max(leftWrist.y, rightWrist.y) - avgShoulderY, unit);
+            if (wristDrop !== null && wristDrop > PoseThresholds.body.guardWristDropMax) {
                 feedback.push('❌ Keep hands up - protect your face');
             } else {
                 feedback.push('✅ Good guard position');
@@ -201,7 +203,8 @@ class SportsAnalyzer {
         } else if (skill.includes('slip') || skill.includes('roll')) {
             const nose = landmarks[0];
             const midShoulderX = (leftShoulder.x + rightShoulder.x) / 2;
-            if (nose && Math.abs(nose.x - midShoulderX) > 0.05) {
+            const headOffset = nose ? PoseBody.inBodyUnits(Math.abs(nose.x - midShoulderX), PoseBody.bodyUnit(landmarks)) : null;
+            if (headOffset !== null && headOffset > PoseThresholds.body.slipHeadOffsetMin) {
                 feedback.push('✅ Good head movement off the centerline');
             } else {
                 feedback.push('⚠️ Move your head off centerline when slipping');
@@ -209,7 +212,9 @@ class SportsAnalyzer {
         } else if (skill.includes('pivot') || skill.includes('footwork')) {
             const leftHip = landmarks[23];
             const rightHip = landmarks[24];
-            if (leftHip && rightHip && Math.abs(leftHip.x - rightHip.x) < 0.12) {
+            const hipWidth = leftHip && rightHip
+                ? PoseBody.inBodyUnits(Math.abs(leftHip.x - rightHip.x), PoseBody.bodyUnit(landmarks)) : null;
+            if (hipWidth !== null && hipWidth < PoseThresholds.body.hipRotationMin) {
                 feedback.push('⚠️ Rotate your hips more through the pivot');
             } else {
                 feedback.push('✅ Good hip rotation through the pivot');
@@ -284,7 +289,8 @@ class SportsAnalyzer {
 
         if (leftWrist && rightWrist && leftShoulder && rightShoulder) {
             const avgShoulderY = (leftShoulder.y + rightShoulder.y) / 2;
-            if (leftWrist.y > avgShoulderY + 0.12 || rightWrist.y > avgShoulderY + 0.12) {
+            const wristDrop = PoseBody.inBodyUnits(Math.max(leftWrist.y, rightWrist.y) - avgShoulderY, PoseBody.bodyUnit(landmarks));
+            if (wristDrop !== null && wristDrop > PoseThresholds.body.combatGuardWristDropMax) {
                 feedback.push('❌ Keep your hands higher to protect your head');
             } else {
                 feedback.push('✅ Good guard position');
@@ -295,8 +301,8 @@ class SportsAnalyzer {
         const leftHip = landmarks[23];
         const rightHip = landmarks[24];
         if (leftHip && rightHip) {
-            const hipDiff = Math.abs(leftHip.x - rightHip.x);
-            if (hipDiff < 0.05) {
+            const hipDiff = PoseBody.inBodyUnits(Math.abs(leftHip.x - rightHip.x), PoseBody.bodyUnit(landmarks));
+            if (hipDiff !== null && hipDiff < PoseThresholds.body.combatHipHintMin) {
                 feedback.push('⚠️ Try rotating your hips more for power');
             }
         }
@@ -308,8 +314,8 @@ class SportsAnalyzer {
         const leftKnee = landmarks[25];
         const rightKnee = landmarks[26];
         if (leftKnee && rightKnee && leftKnee.visibility > 0.5 && rightKnee.visibility > 0.5) {
-            const kneeDiff = Math.abs(leftKnee.y - rightKnee.y);
-            if (kneeDiff > 0.08) {
+            const kneeDiff = PoseBody.inBodyUnits(Math.abs(leftKnee.y - rightKnee.y), PoseBody.bodyUnit(landmarks));
+            if (kneeDiff !== null && kneeDiff > PoseThresholds.body.kneeLevelDiffMax) {
                 feedback.push('⚠️ Uneven leg bend — try to land evenly');
             }
         }
@@ -322,8 +328,10 @@ class SportsAnalyzer {
         const nose = landmarks[0];
         if (leftShoulder && rightShoulder && nose) {
             const midShoulderX = (leftShoulder.x + rightShoulder.x) / 2;
-            const eyeOffset = Math.abs(nose.x - midShoulderX);
-            if (eyeOffset > 0.06) {
+            const eyeOffset = PoseBody.inBodyUnits(Math.abs(nose.x - midShoulderX), PoseBody.bodyUnit(landmarks));
+            if (eyeOffset === null) {
+                // shoulders/hips not confidently visible - no verdict
+            } else if (eyeOffset > PoseThresholds.body.archeryHeadOffsetMax) {
                 feedback.push('⚠️ Aim alignment off — try to square your shoulders to target');
             } else {
                 feedback.push('✅ Good alignment towards target');
@@ -337,10 +345,13 @@ class SportsAnalyzer {
         const rightShoulder = landmarks[12];
         const leftHip = landmarks[23];
         const rightHip = landmarks[24];
-        if (leftShoulder && rightShoulder && leftHip && rightHip) {
-            const shoulderMid = (leftShoulder.y + rightShoulder.y) / 2;
-            const hipMid = (leftHip.y + rightHip.y) / 2;
-            if (Math.abs(shoulderMid - hipMid) > 0.35) {
+        // Lean = angle of the hip-to-shoulder line from vertical (mirrors the backend
+        // FitnessAnalyzer). The old check compared the torso's vertical LENGTH with
+        // 0.35 of the frame, which flagged athletes for standing close to the camera
+        // and never caught an actual lean.
+        const lean = PoseBody.torsoLeanDegrees(landmarks);
+        if (leftShoulder && rightShoulder && leftHip && rightHip && lean !== null) {
+            if (lean > PoseThresholds.body.torsoLeanMaxDeg) {
                 feedback.push('⚠️ Keep your torso upright and avoid excessive lean');
             } else {
                 feedback.push('✅ Good torso posture');

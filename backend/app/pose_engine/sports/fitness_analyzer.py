@@ -1,6 +1,8 @@
 from typing import Any, Dict, List
 from ..base_analyzer import BaseAnalyzer
 from ..shared.utils import PoseUtils
+from ..shared.body_units import torso_lean_degrees
+from ..shared.thresholds import TORSO_LEAN_MAX_DEG
 
 
 class FitnessAnalyzer(BaseAnalyzer):
@@ -17,18 +19,12 @@ class FitnessAnalyzer(BaseAnalyzer):
         left_hip = PoseUtils.get_landmark(landmarks, PoseUtils.LANDMARKS["LEFT_HIP"])
         right_hip = PoseUtils.get_landmark(landmarks, PoseUtils.LANDMARKS["RIGHT_HIP"])
 
-        # Torso alignment (lean). The previous 0.3 normalized-y threshold was
-        # so loose relative to a shoulder-hip span it almost never triggered
-        # for any real posture - tightened to a value that actually catches
-        # a noticeable forward/backward lean.
-        lean = None
-        if PoseUtils.is_confident(left_shoulder) and PoseUtils.is_confident(right_shoulder) \
-                and PoseUtils.is_confident(left_hip) and PoseUtils.is_confident(right_hip):
-            shoulder_mid_x = (left_shoulder["x"] + right_shoulder["x"]) / 2
-            hip_mid_x = (left_hip["x"] + right_hip["x"]) / 2
-            lean = abs(shoulder_mid_x - hip_mid_x)
+        # Torso alignment: angle of the hip-to-shoulder line from vertical, in
+        # degrees. An angle doesn't depend on distance from the camera (the old
+        # check compared a frame-width offset against 0.08).
+        lean = torso_lean_degrees(landmarks)
         delta, msg = self.check_max(
-            lean, 0.08, skill_level, penalty=8,
+            lean, TORSO_LEAN_MAX_DEG, skill_level, penalty=8,
             pass_msg="✅ Good upright torso posture.",
             fail_msg="⚠️ Adjust torso alignment to keep spine neutral.",
         )
