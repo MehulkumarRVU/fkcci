@@ -1,6 +1,8 @@
 from typing import Any, Dict, List
 from ..base_analyzer import BaseAnalyzer
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import ANCHOR_DISTANCE_MAX, HEAD_OFFSET_MAX, RELEASE_DISTANCE_MIN
 
 
 class ArcheryAnalyzer(BaseAnalyzer):
@@ -22,9 +24,9 @@ class ArcheryAnalyzer(BaseAnalyzer):
         alignment_offset = None
         if PoseUtils.is_confident(left_shoulder) and PoseUtils.is_confident(right_shoulder) and PoseUtils.is_confident(nose):
             mid_shoulder_x = (left_shoulder["x"] + right_shoulder["x"]) / 2
-            alignment_offset = abs(nose["x"] - mid_shoulder_x)
+            alignment_offset = in_body_units(abs(nose["x"] - mid_shoulder_x), body_unit(landmarks))
         delta, msg = self.check_max(
-            alignment_offset, 0.06, skill_level, penalty=8,
+            alignment_offset, HEAD_OFFSET_MAX, skill_level, penalty=8,
             pass_msg="✅ Good head alignment with shoulders.",
             fail_msg="⚠️ Head alignment off - square shoulders to target.",
         )
@@ -36,26 +38,28 @@ class ArcheryAnalyzer(BaseAnalyzer):
         # is pulled back toward the face (distinguishes the three archery
         # skills instead of applying identical logic to all of them).
         if PoseUtils.is_confident(left_wrist) and PoseUtils.is_confident(right_wrist) and PoseUtils.is_confident(nose):
-            draw_hand_to_face = min(
+            draw_hand_to_face = in_body_units(min(
                 PoseUtils.calculate_distance(left_wrist, nose),
                 PoseUtils.calculate_distance(right_wrist, nose),
-            )
+            ), body_unit(landmarks))
             if "Draw" in skill_name or "Anchor" in skill_name:
                 delta2, msg2 = self.check_max(
-                    draw_hand_to_face, 0.15, skill_level, penalty=8,
+                    draw_hand_to_face, ANCHOR_DISTANCE_MAX, skill_level, penalty=8,
                     pass_msg="✅ Solid anchor point near the face.",
                     fail_msg="⚠️ Bring your draw hand closer to a consistent anchor point.",
                 )
                 technique_score += delta2
-                feedback.append(msg2)
+                if msg2:
+                    feedback.append(msg2)
             elif "Release" in skill_name:
                 delta2, msg2 = self.check_min(
-                    draw_hand_to_face, 0.02, skill_level, penalty=6,
+                    draw_hand_to_face, RELEASE_DISTANCE_MIN, skill_level, penalty=6,
                     pass_msg="✅ Clean release follow-through.",
                     fail_msg="⚠️ Follow through more after release.",
                 )
                 technique_score += delta2
-                feedback.append(msg2)
+                if msg2:
+                    feedback.append(msg2)
 
         balance_score, balance_feedback = PoseUtils.analyze_balance(landmarks)
         feedback.append(balance_feedback)

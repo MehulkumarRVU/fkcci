@@ -3,6 +3,8 @@ from ..base_analyzer import BaseAnalyzer
 from ..shared.mirroring import get_dominant_and_off_side
 from ..shared.thresholds import scale_penalty
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import LUNGE_KNEE_SEPARATION_MIN
 
 
 class FencingAnalyzer(BaseAnalyzer):
@@ -27,8 +29,8 @@ class FencingAnalyzer(BaseAnalyzer):
 
         # Lunge depth proxy: front knee should be bent and lower than rear knee
         if PoseUtils.is_confident(left_knee) and PoseUtils.is_confident(right_knee):
-            knee_diff = left_knee["y"] - right_knee["y"]
-            if abs(knee_diff) > 0.05:
+            knee_diff = in_body_units(abs(left_knee["y"] - right_knee["y"]), body_unit(landmarks))
+            if knee_diff is not None and knee_diff > LUNGE_KNEE_SEPARATION_MIN:
                 feedback.append("✅ Lunge shows front-back leg separation.")
             else:
                 feedback.append("⚠️ Lunge depth limited - increase front knee bend.")

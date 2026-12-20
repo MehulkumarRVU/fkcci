@@ -8,6 +8,7 @@ from .thresholds import (
     BALANCE_WIDE_RATIO,
 )
 from .normalization import normalize_landmarks
+from .body_units import body_unit, in_body_units
 
 
 class PoseUtils:
@@ -128,8 +129,9 @@ class PoseUtils:
             balance_score = 75.0
             feedback = "⚠️ Stance too wide - bring feet closer together."
 
-        ankle_level_diff = abs(left_ankle["y"] - right_ankle["y"])
-        if ankle_level_diff > BALANCE_LEVEL_DIFF:
+        # Body units, so stepping back from the camera doesn't change the verdict.
+        ankle_level_diff = in_body_units(abs(left_ankle["y"] - right_ankle["y"]), body_unit(landmarks))
+        if ankle_level_diff is not None and ankle_level_diff > BALANCE_LEVEL_DIFF:
             balance_score = max(0.0, balance_score - 10.0)
             feedback += " Uneven weight distribution."
 

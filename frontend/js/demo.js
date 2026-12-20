@@ -68,7 +68,8 @@ function onPoseResults(landmarks) {
     const avgConfidence = landmarks.reduce((sum, lm) => sum + lm.visibility, 0) / landmarks.length;
     document.getElementById('confidence').textContent = `${Math.round(avgConfidence * 100)}%`;
 
-    const analysis = analyzer.analyzeLocally(landmarks, 'Demo');
+    const frame = detector.getFrameSize();
+    const analysis = analyzer.analyzeLocally(PoseAspect.toFrameUnits(landmarks, frame.width, frame.height), 'Demo');
 
     const scoreElement = document.getElementById('demoScore');
     scoreElement.textContent = Math.round(analysis.score);

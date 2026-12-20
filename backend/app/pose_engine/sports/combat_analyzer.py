@@ -2,6 +2,8 @@ from typing import Any, Dict, List
 from ..base_analyzer import BaseAnalyzer
 from ..shared.thresholds import scale_penalty
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import HIP_ROTATION_MIN
 
 
 class CombatAnalyzer(BaseAnalyzer):
@@ -32,14 +34,15 @@ class CombatAnalyzer(BaseAnalyzer):
 
         # Hip rotation hint
         if PoseUtils.is_confident(left_hip) and PoseUtils.is_confident(right_hip):
-            hip_rotation = abs(left_hip["x"] - right_hip["x"])
+            hip_rotation = in_body_units(abs(left_hip["x"] - right_hip["x"]), body_unit(landmarks))
             delta, msg = self.check_min(
-                hip_rotation, 0.08, skill_level, penalty=8,
+                hip_rotation, HIP_ROTATION_MIN, skill_level, penalty=8,
                 pass_msg="✅ Adequate hip rotation for power.",
                 fail_msg="⚠️ Increase hip rotation when striking.",
             )
             technique_score += delta
-            feedback.append(msg)
+            if msg:
+                feedback.append(msg)
 
         balance_score, balance_feedback = PoseUtils.analyze_balance(landmarks)
         feedback.append(balance_feedback)

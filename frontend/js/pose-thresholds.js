@@ -36,7 +36,25 @@ const PoseThresholds = {
     },
     combatGeneric: {
         guardShoulderOffset: 0.0,   // wrists must be above avg shoulder y
-        hipRotationMin: 0.08,
+        hipRotationMin: 0.40,       // body units (was 0.08 frame widths)
+    },
+
+    // Distances in BODY UNITS (~one torso length, see PoseBody in pose-aspect.js), so
+    // feedback doesn't change when the athlete stands closer or further away. Values
+    // match the old frame-fraction ones at the reference framing (athlete = 80% of a
+    // 16:9 frame's height); hipRotationMin was recalibrated - the old 0.12 frame widths
+    // (0.68 body units) is wider than real hips get (p95 = 0.56). Mirrors
+    // backend/app/pose_engine/shared/thresholds.py.
+    body: {
+        guardWristDropMax: 0.32,    // boxing: wrist below shoulder line (was 0.1)
+        combatGuardWristDropMax: 0.39, // combat: (was 0.12)
+        slipHeadOffsetMin: 0.28,    // boxing slip: nose off shoulder midline (was 0.05)
+        hipRotationMin: 0.40,       // boxing pivot (was 0.12, recalibrated)
+        combatHipHintMin: 0.28,     // combat hip hint (was 0.05)
+        kneeLevelDiffMax: 0.26,     // court: uneven knees (was 0.08)
+        archeryHeadOffsetMax: 0.34, // archery alignment (was 0.06)
+        torsoLeanMaxDeg: 25,        // fitness posture, degrees from vertical
+        jumpKneeRiseMin: 0.065,     // rep counter jump detection per frame (was 0.02)
     },
 
     // Skill-level tolerance, mirroring backend shared/skill_profiles.py.

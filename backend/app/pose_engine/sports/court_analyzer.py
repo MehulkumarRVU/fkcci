@@ -1,6 +1,8 @@
 from typing import Any, Dict, List
 from ..base_analyzer import BaseAnalyzer
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import KNEE_LEVEL_DIFF_MAX
 
 
 class CourtAnalyzer(BaseAnalyzer):
@@ -18,9 +20,9 @@ class CourtAnalyzer(BaseAnalyzer):
 
         knee_diff = None
         if PoseUtils.is_confident(left_knee) and PoseUtils.is_confident(right_knee):
-            knee_diff = abs(left_knee["y"] - right_knee["y"])
+            knee_diff = in_body_units(abs(left_knee["y"] - right_knee["y"]), body_unit(landmarks))
         delta, msg = self.check_max(
-            knee_diff, 0.08, skill_level, penalty=10,
+            knee_diff, KNEE_LEVEL_DIFF_MAX, skill_level, penalty=10,
             pass_msg="✅ Even leg drive/landing.",
             fail_msg="⚠️ Uneven knee bend/landing - try to land symmetrically.",
         )

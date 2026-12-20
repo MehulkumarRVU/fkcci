@@ -3,6 +3,8 @@ from ..base_analyzer import BaseAnalyzer
 from ..shared.mirroring import get_dominant_and_off_side
 from ..shared.thresholds import scale_penalty
 from ..shared.utils import PoseUtils
+from ..shared.body_units import body_unit, in_body_units
+from ..shared.thresholds import JUMP_KNEE_RISE_MIN, KNEE_LEVEL_DIFF_MAX
 
 
 class BasketballAnalyzer(BaseAnalyzer):
@@ -35,9 +37,9 @@ class BasketballAnalyzer(BaseAnalyzer):
         # Jump/landing symmetry check
         knee_diff = None
         if PoseUtils.is_confident(left_knee) and PoseUtils.is_confident(right_knee):
-            knee_diff = abs(left_knee["y"] - right_knee["y"])
+            knee_diff = in_body_units(abs(left_knee["y"] - right_knee["y"]), body_unit(landmarks))
         delta, msg = self.check_max(
-            knee_diff, 0.08, skill_level, penalty=10,
+            knee_diff, KNEE_LEVEL_DIFF_MAX, skill_level, penalty=10,
             pass_msg="✅ Even landing mechanics.",
             fail_msg="⚠️ Asymmetric landing - try to land evenly.",
         )
@@ -65,15 +67,20 @@ class BasketballAnalyzer(BaseAnalyzer):
 
         # Basic jump count estimation by detecting peaks (troughs in y) in
         # average knee height.
+        # Knee heights in body units (median body unit over the session, so one
+        # bad frame can't rescale the rest); no unit means no estimate.
+        units = sorted(u for u in (body_unit(frame) for frame in pose_sequence) if u is not None)
+        unit = units[len(units) // 2] if units else None
         knee_avgs = []
         for frame in pose_sequence:
             lk = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_KNEE"])
             rk = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["RIGHT_KNEE"])
-            knee_avgs.append((lk["y"] + rk["y"]) / 2)
+            knee_avgs.append((lk["y"] + rk["y"]) / 2 / unit if unit else 0.0)
 
         jumps = 0
+        rise = JUMP_KNEE_RISE_MIN
         for i in range(1, len(knee_avgs) - 1):
-            if knee_avgs[i] < knee_avgs[i - 1] - 0.02 and knee_avgs[i] < knee_avgs[i + 1] - 0.02:
+            if unit and knee_avgs[i] < knee_avgs[i - 1] - rise and knee_avgs[i] < knee_avgs[i + 1] - rise:
                 jumps += 1
 
         result["detailed"] = {"estimated_jumps": jumps}

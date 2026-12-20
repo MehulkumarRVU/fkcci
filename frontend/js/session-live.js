@@ -31,6 +31,15 @@ let repCounter = null;
 let audioCoachingEnabled = false;
 let lastSpokenText = null;
 let lastSpokenAt = 0;
+// Last known camera frame size; sent with landmarks so the server can undo
+// MediaPipe's per-axis normalisation (see pose-aspect.js).
+let lastFrameSize = { width: 0, height: 0 };
+
+function frameSizeFields() {
+    return lastFrameSize.width > 0 && lastFrameSize.height > 0
+        ? { frame_width: lastFrameSize.width, frame_height: lastFrameSize.height }
+        : {};
+}
 const AUDIO_MIN_GAP_MS = 4000;
 
 // The feedback panel used to be rebuilt from HTML on every camera frame (up
@@ -347,7 +356,12 @@ function onPoseResults(landmarks) {
     }
 
     setLiveScoreStatus('');
-    const localAnalysis = sportsAnalyzer.analyzeLocally(landmarks, currentSkill.name);
+    // Angles must be measured with x and y in the same unit; raw landmarks are
+    // still used for drawing, the 3D view and the server (which converts itself).
+    const frameSize = poseDetector.getFrameSize();
+    if (frameSize.width > 0 && frameSize.height > 0) lastFrameSize = frameSize;
+    const frameLandmarks = PoseAspect.toFrameUnits(landmarks, lastFrameSize.width, lastFrameSize.height);
+    const localAnalysis = sportsAnalyzer.analyzeLocally(frameLandmarks, currentSkill.name);
 
     // Feedback tips (text) are still shown instantly - they're just
     // pass/fail hints, not a fabricated accuracy percentage. The numeric
@@ -365,7 +379,7 @@ function onPoseResults(landmarks) {
     }
 
     if (repCounter && repCounter.hasCounter()) {
-        repCounter.update(landmarks);
+        repCounter.update(frameLandmarks);
         updateLiveCountDisplay();
     }
 
@@ -392,7 +406,8 @@ async function sendToBackendForAnalysis(landmarks) {
                 sport_type: athlete.sport_type,
                 skill_name: currentSkill.name,
                 landmarks: landmarksArray,
-                adaptive: adaptiveConfig
+                adaptive: adaptiveConfig,
+                ...frameSizeFields()
             })
         });
 
@@ -543,7 +558,8 @@ async function endSession() {
                     skill_name: currentSkill.name,
                     pose_data: poseBuffer,
                     session_id: currentSession.id,
-                    adaptive: adaptiveConfig
+                    adaptive: adaptiveConfig,
+                    ...frameSizeFields()
                 })
             });
             if (response.ok) {

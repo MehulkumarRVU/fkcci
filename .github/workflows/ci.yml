@@ -35,6 +35,14 @@ PY
             echo "SECRET_KEY=$(cat /tmp/ci_secret)" >> $GITHUB_ENV
           fi
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Frontend unit tests
+        run: node --test frontend/tests/*.test.js
+
       - name: Setup Python
         uses: actions/setup-python@v4
         with:

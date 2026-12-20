@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 from typing import List, Dict, Optional, Any
 from ..database import get_db
@@ -7,6 +7,7 @@ from ..models.athlete import Athlete
 from ..models.session import Session as SessionModel
 from ..services.analysis_service import AnalysisService
 from ..pose_engine.analyzer_factory import UnregisteredSportError
+from ..pose_engine.shared.aspect import to_frame_units
 from .auth import get_current_athlete
 from ..adaptive_training import (
     AdaptiveAnalysisConfig,
@@ -24,7 +25,23 @@ class PoseData(BaseModel):
     timestamp: float
 
 
-class AnalysisRequest(BaseModel):
+class FrameSize(BaseModel):
+    """Camera frame size in pixels. Landmark x/y are fractions of width/height, so angles
+    can only be computed correctly when the server knows the frame's shape."""
+    frame_width: Optional[int] = Field(None, gt=0, le=16384)
+    frame_height: Optional[int] = Field(None, gt=0, le=16384)
+
+    @model_validator(mode="after")
+    def _both_or_neither(self):
+        if (self.frame_width is None) != (self.frame_height is None):
+            raise ValueError("frame_width and frame_height must be sent together")
+        return self
+
+    def in_frame_units(self, landmarks: List[Dict[str, float]]) -> List[Dict[str, float]]:
+        return to_frame_units(landmarks, self.frame_width, self.frame_height)
+
+
+class AnalysisRequest(FrameSize):
     sport_type: str
     skill_name: str
     pose_data: List[PoseData]
@@ -50,7 +67,7 @@ class AnalysisResponse(BaseModel):
     detailed_analysis: Dict[str, Any] = {}
 
 
-class RealtimeFeedbackRequest(BaseModel):
+class RealtimeFeedbackRequest(FrameSize):
     sport_type: str
     skill_name: str
     landmarks: List[Dict[str, float]]
@@ -181,7 +198,7 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
             raise HTTPException(status_code=400, detail="Adaptive exercise is unavailable for this category")
         _, dominant_hand = _athlete_context(current_athlete)
         adaptive_results = [
-            evaluate_adaptive_frame(pose.landmarks, request.adaptive, dominant_hand)
+            evaluate_adaptive_frame(request.in_frame_units(pose.landmarks), request.adaptive, dominant_hand)
             for pose in request.pose_data
         ]
         reliable = [result for result in adaptive_results if result.get("score") is not None]
@@ -230,7 +247,7 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
         request.skill_name,
     )
 
-    pose_sequence = [pose.landmarks for pose in request.pose_data]
+    pose_sequence = [request.in_frame_units(pose.landmarks) for pose in request.pose_data]
     timestamps = [pose.timestamp for pose in request.pose_data]
 
     try:
@@ -252,9 +269,9 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
 
     frame_results = [
         analysis_service.analyzer_for(request.sport_type).analyze_frame_full(
-            pose.landmarks, request.skill_name, skill_level, dominant_hand
+            landmarks, request.skill_name, skill_level, dominant_hand
         )
-        for pose in request.pose_data
+        for landmarks in pose_sequence
     ]
 
     all_feedback = []
@@ -323,7 +340,7 @@ def get_realtime_feedback(
         if not is_exercise_supported(request.sport_type, request.adaptive.exercise):
             raise HTTPException(status_code=400, detail="Adaptive exercise is unavailable for this category")
         _, dominant_hand = _athlete_context(current_athlete)
-        return evaluate_adaptive_frame(request.landmarks, request.adaptive, dominant_hand)
+        return evaluate_adaptive_frame(request.in_frame_units(request.landmarks), request.adaptive, dominant_hand)
 
     skill_level, dominant_hand = _athlete_context(current_athlete)
     analysis_service = AnalysisService()
@@ -334,7 +351,8 @@ def get_realtime_feedback(
 
     try:
         result = analysis_service.analyze_frame(
-            request.sport_type, request.skill_name, request.landmarks, skill_level, dominant_hand
+            request.sport_type, request.skill_name, request.in_frame_units(request.landmarks),
+            skill_level, dominant_hand
         )
     except UnregisteredSportError as e:
         raise HTTPException(status_code=400, detail=str(e))
