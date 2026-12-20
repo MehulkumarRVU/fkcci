@@ -18,6 +18,7 @@ import 'package:pocketcoach/ui/services.dart';
 import 'package:pocketcoach/ui/summary_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../coach/coach_test.dart' show FakeLocalModel;
 import '../data/data_test.dart' show record;
 import '../engine/fixture.dart';
 
@@ -53,12 +54,14 @@ class TrackingSource extends ReplayPoseSource {
   }
 }
 
-Future<AppServices> services({http.Client? coachHttp, List<String>? spoken, PoseSource Function()? source}) async {
+Future<AppServices> services(
+    {http.Client? coachHttp, List<String>? spoken, PoseSource Function()? source, FakeLocalModel? local}) async {
   return AppServices(
     settings: SettingsStore(await SharedPreferences.getInstance()),
     history: MemoryHistory(),
     keys: const KeyStore(FlutterSecureStorage()),
-    coach: CoachClient(coachHttp ?? MockClient((_) async => http.Response('{}', 500))),
+    coach: CoachClient(coachHttp ?? MockClient((_) async => http.Response('{}', 500)),
+        local: local ?? FakeLocalModel(installed: false, reply: '- tip')),
     poseSource: ({required bool front}) =>
         source?.call() ?? ReplayPoseSource(gymFrames(), interval: const Duration(milliseconds: 30)),
     speak: (text) async => spoken?.add(text),
@@ -130,9 +133,9 @@ void main() {
     final s = await services();
     await t.pumpWidget(MaterialApp(home: SummaryScreen(services: s, record: record('a', DateTime(2026, 12, 20))..aiTips = null)));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.textContaining('Add an AI key in Settings'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.textContaining('Turn on the AI coach in Settings'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Get AI coaching tips'), findsNothing);
-    expect(find.textContaining('Add an AI key in Settings'), findsOneWidget);
+    expect(find.textContaining('Turn on the AI coach in Settings'), findsOneWidget);
   });
 
   testWidgets('AI tips: consent notice once, then tips are shown and saved', (t) async {
@@ -218,5 +221,35 @@ void main() {
     await t.pumpAndSettle();
     final saved = await s.keys.read();
     expect((saved?.provider, saved?.address, saved?.model), ('ollama', '192.168.1.20', 'gemma4:e2b-it-qat'));
+  });
+
+  testWidgets('on-phone model: no key or address; download, then save and remove the model', (t) async {
+    final local = FakeLocalModel(installed: false, reply: '- tip');
+    final s = await services(local: local);
+    await s.settings.saveProfile(const Profile(onboarded: true));
+    await t.pumpWidget(PocketCoachApp(services: s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    final scroll = find.byType(Scrollable).first;
+    await t.scrollUntilVisible(find.byKey(const Key('ai-provider')), 200, scrollable: scroll);
+    await t.tap(find.byKey(const Key('ai-provider')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('On this phone (Gemma 4 E2B)').last);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('ai-key-field')), findsNothing);
+    expect(find.byKey(const Key('ai-address-field')), findsNothing);
+    await t.scrollUntilVisible(find.byKey(const Key('model-download')), 200, scrollable: scroll);
+    expect(find.textContaining('2.6 GB'), findsWidgets);
+    await t.tap(find.byKey(const Key('model-download')));
+    await t.pumpAndSettle();
+    expect(local.installed, isTrue);
+    expect(find.byKey(const Key('model-delete')), findsOneWidget);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect((await s.keys.read())?.provider, 'onDevice');
+    await t.tap(find.byKey(const Key('model-delete')));
+    await t.pumpAndSettle();
+    expect(local.installed, isFalse);
   });
 }

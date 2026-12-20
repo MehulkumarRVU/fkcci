@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pocketcoach/coach/coach_client.dart';
+import 'package:pocketcoach/coach/local_model.dart';
 import 'package:pocketcoach/coach/providers.dart';
 import 'package:pocketcoach/data/session_record.dart';
 
@@ -168,6 +169,82 @@ void main() {
       expect(Provider.gemini.needsKey, isTrue);
     });
   });
+
+  group('on this phone (Gemma 4 E2B)', () {
+    test('tips come from the local model; no network request, no key', () async {
+      var network = false;
+      final local = FakeLocalModel(installed: true, reply: tipsText);
+      final r = await CoachClient(MockClient((_) async {
+        network = true;
+        return chatReply('x');
+      }), local: local).tips(session, Provider.onDevice, Provider.onDevice.defaultModel, '');
+      expect(network, isFalse);
+      expect(r.error, isNull);
+      expect(r.tips, hasLength(4));
+      expect(local.lastPrompt, contains('"sport"'));
+      expect(local.lastSystem, contains('coach'));
+    });
+
+    test('model not downloaded yet is reported before generating', () async {
+      final local = FakeLocalModel(installed: false, reply: tipsText);
+      final r = await CoachClient(MockClient((_) async => chatReply('x')), local: local)
+          .tips(session, Provider.onDevice, 'm', '');
+      expect(local.lastPrompt, isNull);
+      expect(r.error, contains('Download'));
+    });
+
+    test('a model failure becomes a message, never an exception', () async {
+      final local = FakeLocalModel(installed: true, reply: tipsText, fail: true);
+      final r = await CoachClient(MockClient((_) async => chatReply('x')), local: local)
+          .tips(session, Provider.onDevice, 'm', '');
+      expect(r.error, contains('on-phone model'));
+    });
+
+    test('testKey checks the model answers', () async {
+      final local = FakeLocalModel(installed: true, reply: 'ok');
+      final r = await CoachClient(MockClient((_) async => chatReply('x')), local: local)
+          .testKey(Provider.onDevice, 'm', '');
+      expect(r.error, isNull);
+    });
+
+    test('needs neither key nor address', () {
+      expect(Provider.onDevice.needsKey, isFalse);
+      expect(Provider.onDevice.needsAddress, isFalse);
+      expect(Provider.ollama.needsAddress, isTrue);
+    });
+  });
+}
+
+/// Test double for the on-phone model.
+class FakeLocalModel implements LocalModel {
+  bool installed;
+  final String reply;
+  final bool fail;
+  String? lastPrompt, lastSystem;
+  FakeLocalModel({required this.installed, required this.reply, this.fail = false});
+
+  @override
+  String get name => 'Gemma 4 E2B';
+  @override
+  int get downloadBytes => 2600000000;
+  @override
+  Future<bool> isInstalled() async => installed;
+  @override
+  Stream<int> install() async* {
+    for (final p in [0, 50, 100]) {
+      yield p;
+    }
+    installed = true;
+  }
+  @override
+  Future<void> delete() async => installed = false;
+  @override
+  Future<String> generate(String system, String prompt) async {
+    if (fail) throw StateError('native failure');
+    lastSystem = system;
+    lastPrompt = prompt;
+    return reply;
+  }
 }
 
 /// Test helper: the fixture record with chosen angle ranges.

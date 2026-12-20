@@ -20,6 +20,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Flutter app source (the Python rule above would hide it)
+!mobile/lib/
 lib64/
 parts/
 sdist/

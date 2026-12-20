@@ -106,6 +106,13 @@ void main() {
     expect(await keys.read(), isNull);
   });
 
+  test('the on-phone model setting needs neither key nor address', () async {
+    final keys = KeyStore(const FlutterSecureStorage());
+    await keys.write(provider: 'onDevice', model: 'gemma-4-E2B-it', key: '');
+    final saved = await keys.read();
+    expect((saved?.provider, saved?.model, saved?.address), ('onDevice', 'gemma-4-E2B-it', null));
+  });
+
   test('an Ollama setting needs no key but keeps the computer address', () async {
     final keys = KeyStore(const FlutterSecureStorage());
     await keys.write(provider: 'ollama', model: 'gemma4:e2b-it-qat', key: '', address: '192.168.1.20');

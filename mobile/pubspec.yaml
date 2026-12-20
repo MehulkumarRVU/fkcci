@@ -42,7 +42,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   flutter_tts: ^4.2.5
   http: ^1.7.0
-
+  flutter_edge_ai: ^2.9.3
+  flutter_edge_ai_litertlm: ^1.24.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
