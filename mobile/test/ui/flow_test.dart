@@ -197,4 +197,26 @@ void main() {
     await t.pumpAndSettle();
     expect(made.last.disposed, isTrue);
   });
+
+  testWidgets('choosing Ollama asks for the computer address instead of a key', (t) async {
+    final s = await services();
+    await s.settings.saveProfile(const Profile(onboarded: true));
+    await t.pumpWidget(PocketCoachApp(services: s));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    final scroll = find.byType(Scrollable).first;
+    await t.scrollUntilVisible(find.byKey(const Key('ai-provider')), 200, scrollable: scroll);
+    await t.tap(find.byKey(const Key('ai-provider')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ollama (your computer)').last);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('ai-key-field')), findsNothing);
+    await t.scrollUntilVisible(find.byKey(const Key('ai-address-field')), 200, scrollable: scroll);
+    await t.enterText(find.byKey(const Key('ai-address-field')), '192.168.1.20');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    final saved = await s.keys.read();
+    expect((saved?.provider, saved?.address, saved?.model), ('ollama', '192.168.1.20', 'gemma4:e2b-it-qat'));
+  });
 }

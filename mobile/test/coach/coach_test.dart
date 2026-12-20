@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pocketcoach/coach/coach_client.dart';
 import 'package:pocketcoach/coach/providers.dart';
+import 'package:pocketcoach/data/session_record.dart';
 
 import '../data/data_test.dart' show record;
 
@@ -36,7 +37,7 @@ void main() {
     final s = buildSummary(session);
     expect(s.keys.toSet(), {
       'sport', 'skill', 'level', 'hand', 'duration_s', 'overall_score', 'technique_accuracy',
-      'balance_score', 'counters', 'top_issues', 'angle_ranges',
+      'balance_score', 'counters', 'top_issues', 'angle_ranges', 'angle_notes',
     });
     expect(jsonEncode(s), isNot(contains('landmark')));
     expect(s['top_issues'], [
@@ -113,4 +114,65 @@ void main() {
     final r = await client.testKey(Provider.openrouter, 'openrouter/free', 'k');
     expect(r.error, isNull);
   });
+
+  test('angle meanings travel with the angles, so models do not read them backwards', () {
+    final squat = record('s', DateTime(2026, 12, 20));
+    final r = SessionRecordWithAngles.of(squat, {'knee_flexion': (96.0, 171.0), 'punch_extension': (101.0, 171.0)});
+    final notes = buildSummary(r)['angle_notes'] as Map<String, dynamic>;
+    expect(notes['knee_flexion'], contains('smaller = deeper'));
+    expect(notes['punch_extension'], contains('180 = fully extended'));
+    expect(notes.keys.toSet(), {'knee_flexion', 'punch_extension'});
+  });
+
+  group('ollama (your computer)', () {
+    test('address normalisation', () {
+      expect(ollamaBaseUrl('192.168.1.20'), 'http://192.168.1.20:11434/v1');
+      expect(ollamaBaseUrl(' http://192.168.1.20 '), 'http://192.168.1.20:11434/v1');
+      expect(ollamaBaseUrl('mac.local:11500'), 'http://mac.local:11500/v1');
+      expect(ollamaBaseUrl('http://10.0.0.5:11434/v1/'), 'http://10.0.0.5:11434/v1');
+      expect(ollamaBaseUrl(''), isNull);
+      expect(ollamaBaseUrl('http://'), isNull);
+    });
+
+    test('chat completions on the computer, no key sent', () async {
+      late http.Request sent;
+      final client = CoachClient(MockClient((req) async {
+        sent = req;
+        return chatReply(tipsText);
+      }));
+      final reply = await client.tips(session, Provider.ollama, 'gemma4:e2b-it-qat', '', address: '192.168.1.20');
+      expect(sent.url.toString(), 'http://192.168.1.20:11434/v1/chat/completions');
+      expect(sent.headers.containsKey('Authorization'), isFalse);
+      expect((jsonDecode(sent.body) as Map)['model'], 'gemma4:e2b-it-qat');
+      expect(reply.tips.length, 4);
+    });
+
+    test('unreachable computer gives a plain message', () async {
+      final r = await CoachClient(MockClient((_) async => throw const SocketException('refused')))
+          .tips(session, Provider.ollama, 'm', '', address: '192.168.1.20');
+      expect(r.error, contains("Can't reach Ollama at 192.168.1.20"));
+    });
+
+    test('missing address is reported before any request', () async {
+      var called = false;
+      final r = await CoachClient(MockClient((_) async {
+        called = true;
+        return chatReply('x');
+      })).tips(session, Provider.ollama, 'm', '');
+      expect(called, isFalse);
+      expect(r.error, contains('address'));
+    });
+
+    test('ollama needs an address, not a key', () {
+      expect(Provider.ollama.needsKey, isFalse);
+      expect(Provider.gemini.needsKey, isTrue);
+    });
+  });
+}
+
+/// Test helper: the fixture record with chosen angle ranges.
+extension SessionRecordWithAngles on SessionRecord {
+  static SessionRecord of(SessionRecord r, Map<String, (double, double)> ranges) => SessionRecord(
+        id: r.id, sport: r.sport, skill: r.skill, level: r.level, hand: r.hand, startedAt: r.startedAt,
+        duration: r.duration, result: r.result, issueCounts: r.issueCounts, angleRanges: ranges);
 }
