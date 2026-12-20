@@ -26,8 +26,15 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>PocketCoach uses the camera to see your movement and give technique feedback. Video stays on your phone.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PocketCoach connects to Ollama on your own computer to write coaching tips, if you set that up in Settings.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

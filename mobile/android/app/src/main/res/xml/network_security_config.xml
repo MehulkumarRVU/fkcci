@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP is only needed for Ollama on the user's own computer on the local network
+     (an address the user types). Cloud AI providers are HTTPS. Android cannot scope this to
+     private IP ranges, so cleartext is allowed app-wide; the app only sends to hosts the
+     user configured. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

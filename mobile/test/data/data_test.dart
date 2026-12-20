@@ -105,4 +105,13 @@ void main() {
     expect(settings.profile.onboarded, isFalse);
     expect(await keys.read(), isNull);
   });
+
+  test('an Ollama setting needs no key but keeps the computer address', () async {
+    final keys = KeyStore(const FlutterSecureStorage());
+    await keys.write(provider: 'ollama', model: 'gemma4:e2b-it-qat', key: '', address: '192.168.1.20');
+    final saved = await keys.read();
+    expect((saved!.provider, saved.key, saved.address), ('ollama', '', '192.168.1.20'));
+    await keys.write(provider: 'gemini', model: 'm', key: '');
+    expect(await keys.read(), isNull); // cloud providers still need a key
+  });
 }
