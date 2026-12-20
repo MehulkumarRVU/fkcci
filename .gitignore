@@ -64,3 +64,15 @@ Thumbs.db
 temp/
 backups/
 .claude/
+
+# ML lab: local environments, downloaded models, caches, external datasets
+ml_lab/.venv/
+ml_lab/models/
+ml_lab/cache/
+dataset/external/
+ml_lab/test_media/
+.superpowers/
+
+# Derived from Penn Action (research dataset): regenerate locally, never publish
+ml_lab/reports/lab_screenshot*.png
+mobile/assets/replay/clips.json

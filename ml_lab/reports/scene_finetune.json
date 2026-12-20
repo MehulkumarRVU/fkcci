@@ -1,0 +1,32 @@
+{
+ "classes": [
+  "badminton__athlete",
+  "badminton__equipment_only",
+  "boxing__athlete",
+  "boxing__equipment_only",
+  "table_tennis__athlete",
+  "table_tennis__equipment_only"
+ ],
+ "val_best_f1": 0.9111,
+ "test": {
+  "acc": 0.9163,
+  "f1": 0.7294,
+  "per_class": {
+   "badminton__athlete": 0.951,
+   "badminton__equipment_only": 0.831,
+   "boxing__athlete": 0.977,
+   "boxing__equipment_only": 0.0,
+   "table_tennis__athlete": 0.809,
+   "table_tennis__equipment_only": 0.808
+  }
+ },
+ "test_by_ratio_f1": {
+  "16:9": 0.8382,
+  "4:3": 0.8472,
+  "1:1": 0.7298,
+  "3:4": 0.7223,
+  "9:16": 0.7099,
+  "21:9": 0.824
+ },
+ "cpu_ms_per_image_torch": 6.77
+}
