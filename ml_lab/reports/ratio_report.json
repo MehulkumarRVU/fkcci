@@ -1,0 +1,1032 @@
+{
+ "sweep": {
+  "16:9": {
+   "current_mean": 12.77,
+   "current_max": 31.97,
+   "current_pct_gt10": 54.1,
+   "fixed_max": 0.0
+  },
+  "4:3": {
+   "current_mean": 6.47,
+   "current_max": 16.34,
+   "current_pct_gt10": 27.5,
+   "fixed_max": 0.0
+  },
+  "3:4": {
+   "current_mean": 6.47,
+   "current_max": 16.34,
+   "current_pct_gt10": 27.5,
+   "fixed_max": 0.0
+  },
+  "9:16": {
+   "current_mean": 12.77,
+   "current_max": 31.97,
+   "current_pct_gt10": 54.1,
+   "fixed_max": 0.0
+  },
+  "1:1": {
+   "current_mean": 0.0,
+   "current_max": 0.0,
+   "current_pct_gt10": 0.0,
+   "fixed_max": 0.0
+  },
+  "21:9": {
+   "current_mean": 18.78,
+   "current_max": 47.78,
+   "current_pct_gt10": 64.0,
+   "fixed_max": 0.0
+  }
+ },
+ "invariance": {
+  "boxing/Jab": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 24
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 32
+   }
+  },
+  "boxing/Cross": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 32
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "3:4": {
+    "mean_score_diff": 1.6,
+    "feedback_changed_%": 16
+   },
+   "9:16": {
+    "mean_score_diff": 4.4,
+    "feedback_changed_%": 44
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 40
+   }
+  },
+  "boxing/Hook": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 24
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.6,
+    "feedback_changed_%": 4
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 56
+   }
+  },
+  "boxing/Uppercut": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   }
+  },
+  "boxing/Guard Position": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   }
+  },
+  "boxing/Slip & Roll": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 40
+   }
+  },
+  "boxing/Pivot Footwork": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   }
+  },
+  "boxing/Combination Drills": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 48
+   }
+  },
+  "table_tennis/Forehand Drive": {
+   "16:9": {
+    "mean_score_diff": 10.4,
+    "feedback_changed_%": 64
+   },
+   "4:3": {
+    "mean_score_diff": 4.6,
+    "feedback_changed_%": 40
+   },
+   "3:4": {
+    "mean_score_diff": 2.2,
+    "feedback_changed_%": 20
+   },
+   "9:16": {
+    "mean_score_diff": 3.8,
+    "feedback_changed_%": 36
+   },
+   "21:9": {
+    "mean_score_diff": 14.4,
+    "feedback_changed_%": 88
+   }
+  },
+  "table_tennis/Backhand Drive": {
+   "16:9": {
+    "mean_score_diff": 11.8,
+    "feedback_changed_%": 72
+   },
+   "4:3": {
+    "mean_score_diff": 5.2,
+    "feedback_changed_%": 32
+   },
+   "3:4": {
+    "mean_score_diff": 4.0,
+    "feedback_changed_%": 36
+   },
+   "9:16": {
+    "mean_score_diff": 4.0,
+    "feedback_changed_%": 36
+   },
+   "21:9": {
+    "mean_score_diff": 17.0,
+    "feedback_changed_%": 88
+   }
+  },
+  "table_tennis/Topspin": {
+   "16:9": {
+    "mean_score_diff": 4.2,
+    "feedback_changed_%": 32
+   },
+   "4:3": {
+    "mean_score_diff": 0.6,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 2.2,
+    "feedback_changed_%": 20
+   },
+   "9:16": {
+    "mean_score_diff": 4.2,
+    "feedback_changed_%": 40
+   },
+   "21:9": {
+    "mean_score_diff": 12.0,
+    "feedback_changed_%": 80
+   }
+  },
+  "table_tennis/Backspin": {
+   "16:9": {
+    "mean_score_diff": 13.6,
+    "feedback_changed_%": 76
+   },
+   "4:3": {
+    "mean_score_diff": 5.2,
+    "feedback_changed_%": 28
+   },
+   "3:4": {
+    "mean_score_diff": 3.8,
+    "feedback_changed_%": 28
+   },
+   "9:16": {
+    "mean_score_diff": 5.4,
+    "feedback_changed_%": 40
+   },
+   "21:9": {
+    "mean_score_diff": 15.8,
+    "feedback_changed_%": 92
+   }
+  },
+  "table_tennis/Serve Technique": {
+   "16:9": {
+    "mean_score_diff": 11.6,
+    "feedback_changed_%": 80
+   },
+   "4:3": {
+    "mean_score_diff": 4.4,
+    "feedback_changed_%": 40
+   },
+   "3:4": {
+    "mean_score_diff": 1.8,
+    "feedback_changed_%": 16
+   },
+   "9:16": {
+    "mean_score_diff": 2.6,
+    "feedback_changed_%": 24
+   },
+   "21:9": {
+    "mean_score_diff": 16.8,
+    "feedback_changed_%": 100
+   }
+  },
+  "table_tennis/Side Shuffle Footwork": {
+   "16:9": {
+    "mean_score_diff": 11.6,
+    "feedback_changed_%": 64
+   },
+   "4:3": {
+    "mean_score_diff": 3.2,
+    "feedback_changed_%": 28
+   },
+   "3:4": {
+    "mean_score_diff": 2.0,
+    "feedback_changed_%": 16
+   },
+   "9:16": {
+    "mean_score_diff": 3.6,
+    "feedback_changed_%": 32
+   },
+   "21:9": {
+    "mean_score_diff": 17.0,
+    "feedback_changed_%": 84
+   }
+  },
+  "table_tennis/Smash": {
+   "16:9": {
+    "mean_score_diff": 11.6,
+    "feedback_changed_%": 84
+   },
+   "4:3": {
+    "mean_score_diff": 5.0,
+    "feedback_changed_%": 40
+   },
+   "3:4": {
+    "mean_score_diff": 1.2,
+    "feedback_changed_%": 12
+   },
+   "9:16": {
+    "mean_score_diff": 3.8,
+    "feedback_changed_%": 32
+   },
+   "21:9": {
+    "mean_score_diff": 14.6,
+    "feedback_changed_%": 100
+   }
+  },
+  "gym/Squat Form": {
+   "16:9": {
+    "mean_score_diff": 1.0,
+    "feedback_changed_%": 24
+   },
+   "4:3": {
+    "mean_score_diff": 0.3,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 1.3,
+    "feedback_changed_%": 16
+   },
+   "9:16": {
+    "mean_score_diff": 1.6,
+    "feedback_changed_%": 20
+   },
+   "21:9": {
+    "mean_score_diff": 1.0,
+    "feedback_changed_%": 40
+   }
+  },
+  "gym/Push-Up Form": {
+   "16:9": {
+    "mean_score_diff": 2.4,
+    "feedback_changed_%": 36
+   },
+   "4:3": {
+    "mean_score_diff": 0.8,
+    "feedback_changed_%": 16
+   },
+   "3:4": {
+    "mean_score_diff": 1.2,
+    "feedback_changed_%": 12
+   },
+   "9:16": {
+    "mean_score_diff": 2.0,
+    "feedback_changed_%": 20
+   },
+   "21:9": {
+    "mean_score_diff": 5.2,
+    "feedback_changed_%": 64
+   }
+  },
+  "gym/Rep Counting": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 32
+   }
+  },
+  "badminton/Serve Technique": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   }
+  },
+  "badminton/Clear": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 24
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   }
+  },
+  "badminton/Smash": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   }
+  },
+  "badminton/Drop Shot": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   }
+  },
+  "badminton/Net Play": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 48
+   }
+  },
+  "badminton/Split Step Footwork": {
+   "16:9": {
+    "mean_score_diff": 0.8,
+    "feedback_changed_%": 36
+   },
+   "4:3": {
+    "mean_score_diff": 0.4,
+    "feedback_changed_%": 16
+   },
+   "3:4": {
+    "mean_score_diff": 2.2,
+    "feedback_changed_%": 24
+   },
+   "9:16": {
+    "mean_score_diff": 4.2,
+    "feedback_changed_%": 52
+   },
+   "21:9": {
+    "mean_score_diff": 1.2,
+    "feedback_changed_%": 48
+   }
+  },
+  "badminton/Defensive Block": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   }
+  },
+  "stretching/Squat Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 24
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   }
+  },
+  "stretching/Push-Up Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 40
+   }
+  },
+  "stretching/Lunge Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   }
+  },
+  "stretching/Plank Stability": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   }
+  },
+  "mobility_training/Squat Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 36
+   }
+  },
+  "mobility_training/Push-Up Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 24
+   }
+  },
+  "mobility_training/Lunge Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   }
+  },
+  "mobility_training/Plank Stability": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   }
+  },
+  "rehabilitation/Squat Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 32
+   }
+  },
+  "rehabilitation/Push-Up Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 44
+   }
+  },
+  "rehabilitation/Lunge Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   }
+  },
+  "rehabilitation/Plank Stability": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 32
+   }
+  },
+  "home_workouts/Squat Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 8
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 24
+   }
+  },
+  "home_workouts/Push-Up Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   }
+  },
+  "home_workouts/Lunge Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 44
+   }
+  },
+  "home_workouts/Plank Stability": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 28
+   }
+  },
+  "calisthenics/Squat Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   }
+  },
+  "calisthenics/Push-Up Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 16
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   }
+  },
+  "calisthenics/Lunge Form": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 4
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 32
+   }
+  },
+  "calisthenics/Plank Stability": {
+   "16:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 12
+   },
+   "4:3": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "3:4": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "9:16": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 0
+   },
+   "21:9": {
+    "mean_score_diff": 0.0,
+    "feedback_changed_%": 20
+   }
+  }
+ }
+}

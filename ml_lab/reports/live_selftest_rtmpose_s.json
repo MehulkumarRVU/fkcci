@@ -1,0 +1,342 @@
+{
+ "RTMPose-s / squat": {
+  "frames": 104,
+  "by_ratio": {
+   "Native": {
+    "fps": 38.0,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.37,
+     "pose": 15.66,
+     "analyzer": 0.06,
+     "scene": 16.64
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "16:9": {
+    "fps": 38.2,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 27.76,
+     "pose": 15.47,
+     "analyzer": 0.06,
+     "scene": 16.22
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "4:3": {
+    "fps": 38.3,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 27.0,
+     "pose": 15.63,
+     "analyzer": 0.06,
+     "scene": 16.85
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "3:4": {
+    "fps": 37.1,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 27.65,
+     "pose": 16.05,
+     "analyzer": 0.06,
+     "scene": 15.63
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   },
+   "9:16": {
+    "fps": 38.0,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 27.29,
+     "pose": 15.79,
+     "analyzer": 0.06,
+     "scene": 16.27
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet. Uneven weight distribution."
+    ]
+   },
+   "1:1": {
+    "fps": 38.6,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.52,
+     "pose": 15.57,
+     "analyzer": 0.06,
+     "scene": 16.37
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "21:9": {
+    "fps": 38.2,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.28,
+     "pose": 15.74,
+     "analyzer": 0.06,
+     "scene": 14.95
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   }
+  },
+  "angle_diff_vs_native_deg": {
+   "n": 3141,
+   "median": 1.71,
+   "p90": 9.85
+  }
+ },
+ "RTMPose-s / pushup": {
+  "frames": 83,
+  "by_ratio": {
+   "Native": {
+    "fps": 38.6,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.58,
+     "pose": 15.54,
+     "analyzer": 0.06,
+     "scene": 16.07
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "Good balance and stance width."
+    ]
+   },
+   "16:9": {
+    "fps": 39.0,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.61,
+     "pose": 15.39,
+     "analyzer": 0.06,
+     "scene": 15.56
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Deep squat \u2014 good range of motion.",
+     "Good balance and stance width."
+    ]
+   },
+   "4:3": {
+    "fps": 38.8,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.43,
+     "pose": 15.58,
+     "analyzer": 0.06,
+     "scene": 16.85
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "Good balance and stance width."
+    ]
+   },
+   "3:4": {
+    "fps": 37.5,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.69,
+     "pose": 15.83,
+     "analyzer": 0.06,
+     "scene": 15.52
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   },
+   "9:16": {
+    "fps": 39.2,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.36,
+     "pose": 15.57,
+     "analyzer": 0.06,
+     "scene": 16.16
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   },
+   "1:1": {
+    "fps": 36.8,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.78,
+     "pose": 15.69,
+     "analyzer": 0.06,
+     "scene": 15.78
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Deep squat \u2014 good range of motion.",
+     "Good balance and stance width."
+    ]
+   },
+   "21:9": {
+    "fps": 38.3,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.68,
+     "pose": 15.76,
+     "analyzer": 0.06,
+     "scene": 15.88
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Deep squat \u2014 good range of motion.",
+     "Good balance and stance width."
+    ]
+   }
+  },
+  "angle_diff_vs_native_deg": {
+   "n": 2630,
+   "median": 2.51,
+   "p90": 73.74
+  }
+ },
+ "RTMPose-s / tennis_forehand": {
+  "frames": 62,
+  "by_ratio": {
+   "Native": {
+    "fps": 36.7,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.44,
+     "pose": 16.26,
+     "analyzer": 0.07,
+     "scene": 16.14
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Strong extension and reach.",
+     "Good balance and stance width."
+    ]
+   },
+   "16:9": {
+    "fps": 37.4,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.39,
+     "pose": 15.86,
+     "analyzer": 0.07,
+     "scene": 16.99
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Good extension, keep the arm straighter for more power.",
+     "Good balance and stance width."
+    ]
+   },
+   "4:3": {
+    "fps": 38.5,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.35,
+     "pose": 15.69,
+     "analyzer": 0.07,
+     "scene": 16.36
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Strong extension and reach.",
+     "Good balance and stance width."
+    ]
+   },
+   "3:4": {
+    "fps": 38.7,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.48,
+     "pose": 15.66,
+     "analyzer": 0.07,
+     "scene": 16.24
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Good extension, keep the arm straighter for more power.",
+     "Good balance and stance width."
+    ]
+   },
+   "9:16": {
+    "fps": 35.3,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.94,
+     "pose": 17.21,
+     "analyzer": 0.07,
+     "scene": 16.41
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Strong extension and reach.",
+     "Good balance and stance width."
+    ]
+   },
+   "1:1": {
+    "fps": 38.4,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.4,
+     "pose": 15.83,
+     "analyzer": 0.07,
+     "scene": 18.76
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u2705 Strong extension and reach.",
+     "Good balance and stance width."
+    ]
+   },
+   "21:9": {
+    "fps": 38.6,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 26.28,
+     "pose": 15.69,
+     "analyzer": 0.07,
+     "scene": 15.63
+    },
+    "exercise_top": null,
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   }
+  },
+  "angle_diff_vs_native_deg": {
+   "n": 1940,
+   "median": 1.04,
+   "p90": 6.27
+  }
+ }
+}

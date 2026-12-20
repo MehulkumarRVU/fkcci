@@ -1,0 +1,64 @@
+{
+ "classes": [
+  "baseball_pitch",
+  "baseball_swing",
+  "bench_press",
+  "bowl",
+  "clean_and_jerk",
+  "golf_swing",
+  "jump_rope",
+  "jumping_jacks",
+  "pullup",
+  "pushup",
+  "situp",
+  "squat",
+  "tennis_forehand",
+  "tennis_serve"
+ ],
+ "n_train": 1212,
+ "n_test": 1020,
+ "hgb_stats": {
+  "acc": 0.8902,
+  "f1": 0.8929,
+  "us_per_clip": 163.0,
+  "per_class": {
+   "baseball_pitch": 0.87,
+   "baseball_swing": 0.868,
+   "bench_press": 0.778,
+   "bowl": 0.807,
+   "clean_and_jerk": 0.956,
+   "golf_swing": 0.912,
+   "jump_rope": 0.9,
+   "jumping_jacks": 0.955,
+   "pullup": 0.97,
+   "pushup": 0.925,
+   "situp": 0.894,
+   "squat": 0.856,
+   "tennis_forehand": 0.897,
+   "tennis_serve": 0.915
+  }
+ },
+ "tcn": {
+  "acc": 0.9069,
+  "f1": 0.9079,
+  "cpu_ms_per_window": 0.399,
+  "params": 57486,
+  "per_class": {
+   "baseball_pitch": 0.961,
+   "baseball_swing": 0.911,
+   "bench_press": 0.8,
+   "bowl": 0.857,
+   "clean_and_jerk": 0.945,
+   "golf_swing": 0.94,
+   "jump_rope": 0.871,
+   "jumping_jacks": 0.972,
+   "pullup": 0.956,
+   "pushup": 0.908,
+   "situp": 0.896,
+   "squat": 0.897,
+   "tennis_forehand": 0.886,
+   "tennis_serve": 0.912
+  }
+ },
+ "median_pose_ms_per_frame": 8.976770506706089
+}

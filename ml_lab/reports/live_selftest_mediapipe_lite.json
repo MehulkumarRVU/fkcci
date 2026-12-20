@@ -1,0 +1,415 @@
+{
+ "MediaPipe Lite / squat": {
+  "frames": 104,
+  "by_ratio": {
+   "Native": {
+    "fps": 27.5,
+    "pose_coverage_%": 97.1,
+    "ms": {
+     "detect+track": 36.14,
+     "pose": 15.23,
+     "analyzer": 0.07,
+     "scene": 18.74,
+     "exercise": 0.73
+    },
+    "exercise_top": [
+     "squat",
+     0.9762770533561707
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "16:9": {
+    "fps": 29.3,
+    "pose_coverage_%": 97.1,
+    "ms": {
+     "detect+track": 35.44,
+     "pose": 15.64,
+     "analyzer": 0.07,
+     "scene": 17.37,
+     "exercise": 0.75
+    },
+    "exercise_top": [
+     "squat",
+     0.9762770533561707
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "4:3": {
+    "fps": 27.8,
+    "pose_coverage_%": 97.1,
+    "ms": {
+     "detect+track": 34.35,
+     "pose": 15.9,
+     "analyzer": 0.07,
+     "scene": 19.07,
+     "exercise": 0.75
+    },
+    "exercise_top": [
+     "squat",
+     0.9836524724960327
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "3:4": {
+    "fps": 27.0,
+    "pose_coverage_%": 94.2,
+    "ms": {
+     "detect+track": 36.09,
+     "pose": 16.95,
+     "analyzer": 0.07,
+     "scene": 18.07,
+     "exercise": 0.75
+    },
+    "exercise_top": [
+     "squat",
+     0.9768801927566528
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   },
+   "9:16": {
+    "fps": 28.6,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 36.32,
+     "pose": 15.37,
+     "analyzer": 0.07,
+     "scene": 16.57,
+     "exercise": 0.74
+    },
+    "exercise_top": [
+     "squat",
+     0.9913725852966309
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Stance too narrow - widen your feet."
+    ]
+   },
+   "1:1": {
+    "fps": 29.9,
+    "pose_coverage_%": 95.2,
+    "ms": {
+     "detect+track": 34.84,
+     "pose": 15.53,
+     "analyzer": 0.07,
+     "scene": 17.09,
+     "exercise": 0.74
+    },
+    "exercise_top": [
+     "squat",
+     0.9675340056419373
+    ],
+    "feedback": []
+   },
+   "21:9": {
+    "fps": 27.8,
+    "pose_coverage_%": 94.2,
+    "ms": {
+     "detect+track": 35.73,
+     "pose": 15.14,
+     "analyzer": 0.07,
+     "scene": 16.44,
+     "exercise": 0.72
+    },
+    "exercise_top": [
+     "squat",
+     0.9304594397544861
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Unable to evaluate reliably - move fully into frame and repeat the movement."
+    ]
+   }
+  },
+  "angle_diff_vs_native_deg": {
+   "n": 1641,
+   "median": 6.01,
+   "p90": 38.19
+  }
+ },
+ "MediaPipe Lite / pushup": {
+  "frames": 83,
+  "by_ratio": {
+   "Native": {
+    "fps": 28.7,
+    "pose_coverage_%": 79.5,
+    "ms": {
+     "detect+track": 36.25,
+     "pose": 15.63,
+     "analyzer": 0.06,
+     "scene": 17.73,
+     "exercise": 0.75
+    },
+    "exercise_top": [
+     "pushup",
+     0.9127182364463806
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Move fully into frame - can't assess stance confidently."
+    ]
+   },
+   "16:9": {
+    "fps": 44.9,
+    "pose_coverage_%": 85.5,
+    "ms": {
+     "detect+track": 25.69,
+     "pose": 11.74,
+     "analyzer": 0.05,
+     "scene": 15.42,
+     "exercise": 0.64
+    },
+    "exercise_top": [
+     "pushup",
+     0.904221773147583
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Move fully into frame - can't assess stance confidently."
+    ]
+   },
+   "4:3": {
+    "fps": 44.9,
+    "pose_coverage_%": 79.5,
+    "ms": {
+     "detect+track": 25.48,
+     "pose": 11.69,
+     "analyzer": 0.05,
+     "scene": 16.44,
+     "exercise": 0.62
+    },
+    "exercise_top": [
+     "pushup",
+     0.9127182364463806
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Move fully into frame - can't assess stance confidently."
+    ]
+   },
+   "3:4": {
+    "fps": 45.1,
+    "pose_coverage_%": 80.7,
+    "ms": {
+     "detect+track": 25.49,
+     "pose": 11.65,
+     "analyzer": 0.05,
+     "scene": 16.18,
+     "exercise": 0.64
+    },
+    "exercise_top": [
+     "pushup",
+     0.9788140654563904
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Move fully into frame - can't assess stance confidently."
+    ]
+   },
+   "9:16": {
+    "fps": 45.5,
+    "pose_coverage_%": 95.2,
+    "ms": {
+     "detect+track": 25.28,
+     "pose": 11.65,
+     "analyzer": 0.05,
+     "scene": 16.27,
+     "exercise": 0.65
+    },
+    "exercise_top": [
+     "pushup",
+     0.9187039732933044
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Move fully into frame - can't assess stance confidently."
+    ]
+   },
+   "1:1": {
+    "fps": 45.4,
+    "pose_coverage_%": 75.9,
+    "ms": {
+     "detect+track": 25.47,
+     "pose": 11.65,
+     "analyzer": 0.05,
+     "scene": 16.06,
+     "exercise": 0.62
+    },
+    "exercise_top": [
+     "pushup",
+     0.9680878520011902
+    ],
+    "feedback": [
+     "\u26a0\ufe0f Not deep enough \u2014 lower hips to improve range.",
+     "\u26a0\ufe0f Move fully into frame - can't assess stance confidently."
+    ]
+   },
+   "21:9": {
+    "fps": 46.5,
+    "pose_coverage_%": 84.3,
+    "ms": {
+     "detect+track": 25.37,
+     "pose": 11.53,
+     "analyzer": 0.06,
+     "scene": 16.37,
+     "exercise": 0.64
+    },
+    "exercise_top": [
+     "pushup",
+     0.9811434745788574
+    ],
+    "feedback": []
+   }
+  },
+  "angle_diff_vs_native_deg": {
+   "n": 1689,
+   "median": 4.28,
+   "p90": 30.33
+  }
+ },
+ "MediaPipe Lite / tennis_forehand": {
+  "frames": 62,
+  "by_ratio": {
+   "Native": {
+    "fps": 45.6,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 25.53,
+     "pose": 11.67,
+     "analyzer": 0.07,
+     "scene": 16.86,
+     "exercise": 0.63
+    },
+    "exercise_top": [
+     "tennis_forehand",
+     0.3210316300392151
+    ],
+    "feedback": [
+     "\u274c Arm too bent - extend more through the shot.",
+     "Good balance and stance width."
+    ]
+   },
+   "16:9": {
+    "fps": 45.7,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 25.69,
+     "pose": 11.65,
+     "analyzer": 0.07,
+     "scene": 16.36,
+     "exercise": 0.61
+    },
+    "exercise_top": [
+     "tennis_forehand",
+     0.3210316300392151
+    ],
+    "feedback": [
+     "\u274c Arm too bent - extend more through the shot.",
+     "Good balance and stance width."
+    ]
+   },
+   "4:3": {
+    "fps": 45.5,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 25.65,
+     "pose": 11.65,
+     "analyzer": 0.06,
+     "scene": 16.7,
+     "exercise": 0.62
+    },
+    "exercise_top": [
+     "bowl",
+     0.33704689145088196
+    ],
+    "feedback": [
+     "\u274c Arm too bent - extend more through the shot.",
+     "Good balance and stance width."
+    ]
+   },
+   "3:4": {
+    "fps": 45.6,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 25.56,
+     "pose": 11.65,
+     "analyzer": 0.06,
+     "scene": 16.85,
+     "exercise": 0.62
+    },
+    "exercise_top": [
+     "tennis_forehand",
+     0.4953917860984802
+    ],
+    "feedback": [
+     "\u274c Arm too bent - extend more through the shot.",
+     "\u26a0\ufe0f Stance too wide - bring feet closer together."
+    ]
+   },
+   "9:16": {
+    "fps": 45.8,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 25.4,
+     "pose": 11.61,
+     "analyzer": 0.06,
+     "scene": 17.04,
+     "exercise": 0.62
+    },
+    "exercise_top": [
+     "bowl",
+     0.3441455066204071
+    ],
+    "feedback": [
+     "\u274c Arm too bent - extend more through the shot.",
+     "Good balance and stance width."
+    ]
+   },
+   "1:1": {
+    "fps": 45.5,
+    "pose_coverage_%": 100.0,
+    "ms": {
+     "detect+track": 25.63,
+     "pose": 11.7,
+     "analyzer": 0.06,
+     "scene": 17.1,
+     "exercise": 0.62
+    },
+    "exercise_top": [
+     "tennis_forehand",
+     0.4581861197948456
+    ],
+    "feedback": [
+     "\u274c Arm too bent - extend more through the shot.",
+     "Good balance and stance width."
+    ]
+   },
+   "21:9": {
+    "fps": 45.4,
+    "pose_coverage_%": 93.5,
+    "ms": {
+     "detect+track": 25.77,
+     "pose": 11.8,
+     "analyzer": 0.06,
+     "scene": 15.55,
+     "exercise": 0.65
+    },
+    "exercise_top": [
+     "bowl",
+     0.6729265451431274
+    ],
+    "feedback": []
+   }
+  },
+  "angle_diff_vs_native_deg": {
+   "n": 1332,
+   "median": 4.79,
+   "p90": 24.19
+  }
+ }
+}

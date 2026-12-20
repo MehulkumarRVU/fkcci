@@ -1,0 +1,60 @@
+{
+ "mean": {
+  "62%": 64.0,
+  "40%": 61.6
+ },
+ "per_skill": {
+  "squat/Squat Form": {
+   "62%": 54.8,
+   "40%": 51.0
+  },
+  "squat/Push-Up Form": {
+   "62%": 52.9,
+   "40%": 45.2
+  },
+  "squat/Rep Counting": {
+   "62%": 54.8,
+   "40%": 51.0
+  },
+  "pushup/Squat Form": {
+   "62%": 86.7,
+   "40%": 79.5
+  },
+  "pushup/Push-Up Form": {
+   "62%": 88.0,
+   "40%": 75.9
+  },
+  "pushup/Rep Counting": {
+   "62%": 92.8,
+   "40%": 90.4
+  },
+  "tennis_forehand/Serve Technique": {
+   "62%": 56.5,
+   "40%": 53.2
+  },
+  "tennis_forehand/Clear": {
+   "62%": 56.5,
+   "40%": 53.2
+  },
+  "tennis_forehand/Smash": {
+   "62%": 56.5,
+   "40%": 53.2
+  },
+  "tennis_forehand/Drop Shot": {
+   "62%": 62.9,
+   "40%": 66.1
+  },
+  "tennis_forehand/Net Play": {
+   "62%": 61.3,
+   "40%": 66.1
+  },
+  "tennis_forehand/Split Step Footwork": {
+   "62%": 45.2,
+   "40%": 50.0
+  },
+  "tennis_forehand/Defensive Block": {
+   "62%": 62.9,
+   "40%": 66.1
+  }
+ }
+}
