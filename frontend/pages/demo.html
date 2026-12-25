@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Try the Demo - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
     <script src="../js/config.js?v=1"></script>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
@@ -15,7 +14,7 @@
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="../index.html" class="navbar-brand">🎯 PocketCoach AI</a>
+            <a href="../index.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
             <ul class="navbar-nav">
                 <li><a href="../index.html">Home</a></li>
                 <li><a href="login.html" class="btn btn-primary">Get Started</a></li>
@@ -51,10 +50,10 @@
                     <div class="form-group">
                         <label class="form-label" for="sportType">Sport</label>
                         <select id="sportType" class="form-select">
-                            <option value="boxing">🥊 Boxing</option>
-                            <option value="table_tennis">🏓 Table Tennis</option>
-                            <option value="badminton">🏸 Badminton</option>
-                            <option value="gym">🏋️ Gym</option>
+                            <option value="boxing">Boxing</option>
+                            <option value="table_tennis">Table Tennis</option>
+                            <option value="badminton">Badminton</option>
+                            <option value="gym">Gym</option>
                         </select>
                     </div>
                 </div>
@@ -64,7 +63,7 @@
                 <div class="card">
                     <h3>Body Detection</h3>
                     <div id="landmarkStatus" class="alert alert-info">
-                        Waiting for camera...
+                        Press Start Camera, then choose Allow when your browser asks.
                     </div>
                     <div class="grid grid-2 gap-2 mt-3">
                         <div class="text-center">
@@ -80,7 +79,7 @@
 
                 <div class="card mt-3">
                     <h3>Live Score</h3>
-                    <div class="score-display excellent" id="demoScore">0</div>
+                    <div class="score-display unevaluable" id="demoScore">N/A</div>
                     <div id="demoFeedback" style="margin-top: 1rem;">
                         <p style="color: var(--text-secondary);">Start the camera to see feedback...</p>
                     </div>
@@ -96,9 +95,9 @@
     </div>
 
     <script src="../js/pose-thresholds.js?v=5"></script>
-    <script src="../js/pose-detection.js?v=6"></script>
+    <script src="../js/pose-detection.js?v=9"></script>
     <script src="../js/pose-aspect.js?v=2"></script>
-    <script src="../js/sports-analyzer.js?v=5"></script>
-    <script src="../js/demo.js?v=5"></script>
+    <script src="../js/sports-analyzer.js?v=7"></script>
+    <script src="../js/demo.js?v=7"></script>
 </body>
 </html>

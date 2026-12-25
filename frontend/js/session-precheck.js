@@ -49,8 +49,8 @@ async function initPrecheck() {
             const enabled = !poseDetector.isolateSubject;
             poseDetector.setIsolateSubject(enabled);
             toggleIsolateBtn.textContent = enabled
-                ? '🫥 Isolate Subject: On'
-                : '🫥 Isolate Subject (Hide Background)';
+                ? 'Isolate Subject: On'
+                : 'Isolate Subject (Hide Background)';
         });
     }
 
@@ -72,7 +72,7 @@ async function startCamera() {
     if (!started) {
         startBtn.disabled = false;
         startBtn.textContent = 'Start Camera';
-        showTroubleshooting('Unable to access your camera. Check that camera permissions are granted to this site, and that no other app is using the camera.');
+        showTroubleshooting(poseDetector.startProblem || 'The camera was not started.');
         return;
     }
 

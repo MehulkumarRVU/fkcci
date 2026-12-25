@@ -4,72 +4,57 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>For Coaches - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <meta name="description" content="See the sessions, scores and recurring faults of every athlete you coach, and leave notes on the session they belong to.">
+    <meta name="theme-color" content="#101820">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <link rel="preload" href="../assets/fonts/BarlowCondensed-BoldItalic.woff" as="font" type="font/woff" crossorigin>
+    <link rel="stylesheet" href="../css/landing.css?v=6">
+    <script>document.documentElement.classList.add('js');</script>
 </head>
-<body>
-    <nav class="navbar">
-        <div class="container">
-            <a href="../index.html" class="navbar-brand">🎯 PocketCoach AI</a>
-            <ul class="navbar-nav">
-                <li><a href="../index.html">Home</a></li>
-                <li><a href="demo.html">Try Demo</a></li>
-                <li><a href="login.html" class="btn btn-primary">Get Started</a></li>
-            </ul>
-        </div>
-    </nav>
+<body class="coach-page">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+        <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
+        <nav aria-label="Main">
+            <a href="../index.html#how">How it works</a>
+            <a href="../index.html#sports">Sports</a>
+            <a href="for-coaches.html" aria-current="page">For coaches</a>
+            <a href="demo.html">Live demo</a>
+        </nav>
+        <a class="button small" href="login.html">Sign in</a>
+    </header>
 
-    <section class="hero">
-        <div class="container">
-            <h1>Coach Smarter, Not Harder</h1>
-            <p>See every athlete's technique, progress, and effort in one dashboard — without being in the room.</p>
-            <a href="login.html" class="btn btn-large btn-secondary">Sign Up as a Coach</a>
-        </div>
-    </section>
+    <div class="stage" aria-hidden="true"><canvas id="athlete"></canvas></div>
 
-    <main class="container" style="padding: 4rem 2rem;">
-        <h2 class="text-center mb-4">Built for Coaches</h2>
-        <div class="grid grid-3">
-            <div class="card">
-                <h4>📊 Coach Analytics Dashboard</h4>
-                <p>See every connected athlete's session count, average performance, and top performers at a glance.</p>
+    <main id="main">
+        <section class="hero" id="hero">
+            <h1 aria-label="Every athlete"><span class="line">Every</span> <span class="line">athlete</span></h1>
+            <div class="hero-copy">
+                <p>Technique, progress and effort of everyone you coach, in one place, without being in the room.</p>
+                <div class="actions"><a class="button" href="login.html#signup=coach">Create a coach account</a></div>
+                <p class="fine">Coach accounts are free.</p>
             </div>
-            <div class="card">
-                <h4>🔗 Athlete Connections</h4>
-                <p>Share an invite code for instant connections, or accept/reject requests from athletes who find you by username.</p>
-            </div>
-            <div class="card">
-                <h4>📝 Direct Messaging</h4>
-                <p>Leave notes for an athlete on a specific session or in general — a real two-way conversation thread, not a one-way broadcast.</p>
-            </div>
-            <div class="card">
-                <h4>📄 PDF Reports</h4>
-                <p>Generate a polished progress report for any athlete you coach, ready to share or archive.</p>
-            </div>
-            <div class="card">
-                <h4>🧬 Digital Twin Insight</h4>
-                <p>See an athlete's performance trend and recurring form issues aggregated automatically from their session history.</p>
-            </div>
-            <div class="card">
-                <h4>🏅 Every Sport You Coach</h4>
-                <p>One dashboard across all 37 supported sports — no need to juggle separate tools per sport.</p>
-            </div>
-        </div>
+        </section>
 
-        <div class="text-center mt-4" style="padding: 3rem; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); border-radius: 1rem; color: white;">
-            <h2>Ready to coach with PocketCoach AI?</h2>
-            <p style="font-size: 1.25rem; margin: 1rem 0;">Create a free coach account — no credit card required.</p>
-            <a href="login.html" class="btn btn-large" style="background-color: white; color: var(--primary-color);">Sign Up as a Coach</a>
-        </div>
+        <section class="coach-list">
+            <h2>What you see</h2>
+            <dl>
+                <div><dt>Team overview</dt><dd>Session count, average performance and top performers across your connected athletes.</dd></div>
+                <div><dt>Recurring faults</dt><dd>The form issues that keep coming back for one athlete, collected from their sessions, next to their trend.</dd></div>
+                <div><dt>Notes that get answered</dt><dd>Write on one session or in general. The athlete can reply in the same thread.</dd></div>
+                <div><dt>PDF reports</dt><dd>A progress report for any athlete you coach, ready to share or keep.</dd></div>
+                <div><dt>Simple connections</dt><dd>Share an invite code, or accept the athletes who find you by username.</dd></div>
+                <div><dt>Nine kinds of training</dt><dd>Boxing, table tennis, badminton, gym, calisthenics, home workouts, mobility, stretching and rehabilitation in one dashboard.</dd></div>
+            </dl>
+        </section>
     </main>
 
-    <footer style="background-color: var(--dark-bg); color: white; padding: 2rem 0; margin-top: 4rem; text-align: center;">
-        <div class="container">
-            <p>&copy; 2026 PocketCoach AI. All rights reserved.</p>
-        </div>
+    <footer>
+        <span>© 2026 PocketCoach AI</span>
+        <nav aria-label="Footer"><a href="../index.html">Home</a><a href="demo.html">Live demo</a><a href="login.html">Sign in</a></nav>
     </footer>
+
     <script src="../js/config.js?v=1"></script>
+    <script type="module" src="../js/coaches.js?v=4"></script>
 </body>
 </html>

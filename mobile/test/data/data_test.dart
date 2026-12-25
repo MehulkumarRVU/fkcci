@@ -71,6 +71,39 @@ void main() {
     expect(list.any((r) => r.id == 's0'), isFalse);
   });
 
+  test('a change made while history is first being read is not lost or undone', () async {
+    for (var round = 0; round < 10; round++) {
+      final writer = HistoryStore(dir);
+      for (var i = 0; i < 40; i++) {
+        await writer.save(record('old$i', DateTime(2026, 12, 1, 0, i)));
+      }
+      final store = HistoryStore(dir);
+      final reading = store.list();
+      await Future<void>.delayed(Duration(milliseconds: round));
+      await store.deleteAll();
+      await store.save(record('new', DateTime(2026, 12, 20)));
+      await reading;
+      expect((await store.list()).map((r) => r.id), ['new'], reason: 'round $round');
+      await store.deleteAll();
+    }
+  });
+
+  test('updating a session never brings back a deleted one', () async {
+    final store = HistoryStore(dir);
+    for (var i = 0; i < 20; i++) {
+      final r = record('r$i', DateTime(2026, 12, 20));
+      await store.save(r);
+      await Future.wait([store.updateIfExists(r), i.isEven ? store.delete(r.id) : store.deleteAll()]);
+      expect(await store.list(), isEmpty, reason: 'round $i');
+      expect(dir.listSync(), isEmpty, reason: 'round $i');
+      expect(await store.updateIfExists(r), isFalse);
+    }
+    final kept = record('kept', DateTime(2026, 12, 21));
+    await store.save(kept);
+    expect(await store.updateIfExists(kept..aiTips = ['New tip']), isTrue);
+    expect((await HistoryStore(dir).list()).single.aiTips, ['New tip']);
+  });
+
   test('profile and settings persist', () async {
     final settings = SettingsStore(await SharedPreferences.getInstance());
     expect(settings.profile.onboarded, isFalse);
@@ -104,6 +137,13 @@ void main() {
     expect(await store.list(), isEmpty);
     expect(settings.profile.onboarded, isFalse);
     expect(await keys.read(), isNull);
+  });
+
+  test('the on-phone model setting needs neither key nor address', () async {
+    final keys = KeyStore(const FlutterSecureStorage());
+    await keys.write(provider: 'onDevice', model: 'gemma-4-E2B-it', key: '');
+    final saved = await keys.read();
+    expect((saved?.provider, saved?.model, saved?.address), ('onDevice', 'gemma-4-E2B-it', null));
   });
 
   test('an Ollama setting needs no key but keeps the computer address', () async {

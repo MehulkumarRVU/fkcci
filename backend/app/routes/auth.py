@@ -553,10 +553,11 @@ def update_profile(
     if profile_data.dominant_hand is not None:
         current_athlete.dominant_hand = profile_data.dominant_hand
 
-    if profile_data.height is not None:
+    # Optional measurements: an explicit null clears them, a missing field keeps them.
+    if "height" in profile_data.model_fields_set:
         current_athlete.height = profile_data.height
 
-    if profile_data.weight is not None:
+    if "weight" in profile_data.model_fields_set:
         current_athlete.weight = profile_data.weight
 
     if profile_data.training_frequency_per_week is not None:

@@ -32,6 +32,7 @@ def ensure_compatibility_columns(connection) -> None:
             "last_session_date": "DATE",
             "adaptive_mode_enabled": "BOOLEAN DEFAULT FALSE NOT NULL",
             "adaptive_profile": "JSON",
+            "deleted_session_starts": "JSON",
         },
         "sessions": {
             "scoring_version": "VARCHAR DEFAULT 'v1'",

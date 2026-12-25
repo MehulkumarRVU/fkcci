@@ -5,7 +5,7 @@ from .shared.confidence import DEFAULT_GATE
 from .shared.reaction import measure_state_transition_reaction
 from .shared.scoring import CALIBRATION_STATUS
 from .shared.skill_profiles import effective_max, effective_min, scale_penalty, widen_range
-from .shared.smoothing import reject_low_confidence_frames, smooth_landmarks, smooth_series
+from .shared.smoothing import inlier_indices, reject_low_confidence_frames, smooth_landmarks, smooth_series
 
 
 class BaseAnalyzer(ABC):
@@ -35,6 +35,11 @@ class BaseAnalyzer(ABC):
     def get_supported_skills(self) -> List[str]:
         """Return supported skill names for this analyzer."""
         raise NotImplementedError
+
+    def has_technique_checks(self, skill_name: str) -> bool:
+        """False for a skill that is offered but has no technique rules yet. Its
+        technique is reported as not measured, never as a perfect 100."""
+        return True
 
     # ---- Shared, skill-level-aware scoring helpers ----
 
@@ -104,6 +109,10 @@ class BaseAnalyzer(ABC):
             result["feedback"] = [
                 "⚠️ Unable to evaluate reliably - move fully into frame and repeat the movement."
             ]
+        elif not self.has_technique_checks(skill_name):
+            # Only balance was measured, so the score is the balance score.
+            result["technique_accuracy"] = None
+            result["score"] = result["balance_score"]
         result.setdefault("calibration_status", CALIBRATION_STATUS)
         return result
 
@@ -166,7 +175,8 @@ class BaseAnalyzer(ABC):
             }
 
         scores = [r["score"] for r in reliable_results]
-        tech = [r["technique_accuracy"] for r in reliable_results]
+        # Every frame has a technique score, or none does (has_technique_checks).
+        tech = [r["technique_accuracy"] for r in reliable_results if r["technique_accuracy"] is not None]
         bal = [r["balance_score"] for r in reliable_results]
 
         smoothed_scores = smooth_series(scores)
@@ -174,13 +184,22 @@ class BaseAnalyzer(ABC):
         smoothed_bal = smooth_series(bal)
 
         avg_score = sum(smoothed_scores) / len(smoothed_scores)
-        avg_tech = sum(smoothed_tech) / len(smoothed_tech)
+        avg_tech = sum(smoothed_tech) / len(smoothed_tech) if smoothed_tech else None
         avg_balance = sum(smoothed_bal) / len(smoothed_bal)
-        reaction_score, reaction_status = measure_state_transition_reaction(smoothed_tech, kept_timestamps)
+        # Unscored frames and outliers were dropped above: drop their timestamps
+        # too, or the reaction gap falls back from seconds to counting frames.
+        tech_timestamps = None
+        if kept_timestamps is not None:
+            scored = [ts for ts, r in zip(kept_timestamps, frame_results) if r.get("score") is not None]
+            tech_timestamps = [scored[i] for i in inlier_indices(tech)]
+        reaction_score, reaction_status = (
+            measure_state_transition_reaction(smoothed_tech, tech_timestamps)
+            if smoothed_tech else (None, "not_measured")
+        )
 
         return {
             "overall_score": round(avg_score, 2),
-            "technique_accuracy": round(avg_tech, 2),
+            "technique_accuracy": None if avg_tech is None else round(avg_tech, 2),
             "balance_score": round(avg_balance, 2),
             "reaction_score": None if reaction_score is None else round(reaction_score, 2),
             "reaction_status": reaction_status,

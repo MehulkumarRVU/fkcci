@@ -44,7 +44,7 @@ class Skeleton3D {
         const height = this.container.clientHeight || 360;
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x0b1220);
+        this.scene.background = new THREE.Color(0x101820);
         this.camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
         this.camera.position.set(0, 0, 3.2);
 
@@ -60,7 +60,7 @@ class Skeleton3D {
 
         const jointGeometry = new THREE.SphereGeometry(0.035, 12, 12);
         for (let i = 0; i < 33; i++) {
-            const material = new THREE.MeshStandardMaterial({ color: 0x22c55e });
+            const material = new THREE.MeshStandardMaterial({ color: 0xD3EBF9 });
             const mesh = new THREE.Mesh(jointGeometry, material);
             mesh.visible = false;
             this.scene.add(mesh);
@@ -68,7 +68,7 @@ class Skeleton3D {
         }
 
         SKELETON_BONES.forEach(() => {
-            const material = new THREE.LineBasicMaterial({ color: 0x60a5fa, linewidth: 2 });
+            const material = new THREE.LineBasicMaterial({ color: 0x7394AC, linewidth: 2 });
             const geometry = new THREE.BufferGeometry().setFromPoints([
                 new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0)
             ]);
@@ -140,13 +140,13 @@ class Skeleton3D {
             const idx = parseInt(jointIndex, 10);
             const joint = this.joints[idx];
             if (!joint) return;
-            const color = severity === 'high' ? 0xef4444 : severity === 'medium' ? 0xf59e0b : 0x22c55e;
+            const color = severity === 'high' ? 0xF07A66 : severity === 'medium' ? 0xF2C063 : 0xD3EBF9;
             joint.material.color.set(color);
         });
     }
 
     resetDeviationColors() {
-        this.joints.forEach((joint) => joint.material.color.set(0x22c55e));
+        this.joints.forEach((joint) => joint.material.color.set(0xD3EBF9));
     }
 
     show() {

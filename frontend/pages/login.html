@@ -3,169 +3,187 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <title>Sign in - PocketCoach AI</title>
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
+    <link rel="stylesheet" href="../css/onboarding.css?v=3">
 </head>
-<body>
-    <!-- Navigation -->
-    <nav class="navbar">
-        <div class="container">
-            <a href="../index.html" class="navbar-brand">🎯 PocketCoach AI</a>
-            <ul class="navbar-nav">
-                <li><a href="../index.html">Home</a></li>
-            </ul>
-        </div>
-    </nav>
+<body class="onboard">
+    <header class="onboard-bar">
+        <a href="../index.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
+        <a href="../index.html" class="onboard-home">Home</a>
+    </header>
+    <canvas id="athlete" aria-hidden="true"></canvas>
 
     <!-- Login/Signup Container -->
-    <div class="container" style="max-width: 500px; margin-top: 4rem; margin-bottom: 4rem;">
+    <main class="onboard-main">
         <!-- Alert Messages -->
         <div id="alertContainer"></div>
 
         <!-- Login Form -->
-        <div id="loginForm" class="card">
-            <h2 class="card-header">Login to Your Account</h2>
+        <div id="loginForm">
+            <h1>Welcome back</h1>
             <form id="loginFormElement">
                 <div class="form-group">
                     <label class="form-label" for="loginUsername">Username</label>
-                    <input type="text" id="loginUsername" class="form-input" required>
+                    <input type="text" id="loginUsername" class="form-input" required autocomplete="username">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="loginPassword">Password</label>
                     <div class="password-field">
-                        <input type="password" id="loginPassword" class="form-input" required>
-                        <button type="button" class="password-toggle-btn" data-toggle-for="loginPassword" aria-label="Show password">👁️</button>
+                        <input type="password" id="loginPassword" class="form-input" required autocomplete="current-password">
+                        <button type="button" class="password-toggle-btn" data-toggle-for="loginPassword" aria-label="Show password">Show</button>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign in</button>
             </form>
             <p class="text-center mt-2">
-                <a href="forgot-password.html" style="color: var(--text-secondary); font-size: 0.9rem;">Forgot Password?</a>
+                <a href="forgot-password.html">Forgot your password?</a>
             </p>
             <p class="text-center mt-3">
                 Don't have an account?
-                <a href="#" id="showSignupLink" style="color: var(--primary-color); font-weight: 500;">Sign Up</a>
+                <a href="#" id="showSignupLink">Create one</a>
             </p>
         </div>
 
         <!-- Signup Form -->
-        <div id="signupForm" class="card hidden">
-            <h2 class="card-header">Create Your Account</h2>
+        <div id="signupForm" class="hidden">
+            <div class="onboard-progress" id="onboardProgress" hidden><i></i><span></span></div>
             <form id="signupFormElement">
-                <div class="form-group">
-                    <label class="form-label" for="accountType">Account Type</label>
-                    <select id="accountType" class="form-select" required>
-                        <option value="athlete">🏃 Athlete</option>
-                        <option value="coach">🏋️ Coach</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="signupEmail">Email</label>
-                    <input type="email" id="signupEmail" class="form-input" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="signupUsername">Username</label>
-                    <input type="text" id="signupUsername" class="form-input" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]{3,30}" autocomplete="username" aria-describedby="signupUsernameHelp" title="3-30 characters: letters, numbers, _ . -">
-                    <small id="signupUsernameHelp" style="color: var(--text-secondary);">3–30 characters: letters, numbers, underscores, periods or hyphens.</small>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="signupPassword">Password</label>
-                    <div class="password-field">
-                        <input type="password" id="signupPassword" class="form-input" required minlength="6" maxlength="128" autocomplete="new-password">
-                        <button type="button" class="password-toggle-btn" data-toggle-for="signupPassword" aria-label="Show password">👁️</button>
+                <section class="onboard-step" data-pose="placement">
+                    <h1>Who is training?</h1>
+                    <div class="form-group" data-cards="role">
+                        <label class="form-label" for="accountType">I am</label>
+                        <select id="accountType" class="form-select" required>
+                            <option value="athlete" data-note="I want feedback on my own form">An athlete</option>
+                            <option value="coach" data-note="I follow the people I train">A coach</option>
+                        </select>
                     </div>
-                </div>
+                </section>
                 <div id="athleteFields">
-                    <div class="form-group">
-                        <label class="form-label" for="sportType">Select Your Training Category</label>
-                            <select id="sportType" class="form-select" required>
-                                <option value="">Choose a sport...</option>
-                                <option value="boxing">🥊 Boxing</option>
-                                <option value="table_tennis">🏓 Table Tennis</option>
-                                <option value="gym">🏋️ Gym</option>
-                                <option value="badminton">🏸 Badminton</option>
-                                <option value="stretching">🤸 Stretching</option>
-                                <option value="mobility_training">🦴 Mobility Training</option>
-                                <option value="rehabilitation">🩺 Rehabilitation</option>
-                                <option value="home_workouts">🏠 Home Workouts</option>
-                                <option value="calisthenics">💪 Calisthenics</option>
+                    <section class="onboard-step" data-athlete>
+                        <h1>Pick your sport</h1>
+                        <p>You can change it any time.</p>
+                        <div class="form-group" data-cards="photo">
+                            <label class="form-label" for="sportType">Sport</label>
+                                <select id="sportType" class="form-select" required>
+                                    <option value="">Choose a sport...</option>
+                                    <option value="boxing">Boxing</option>
+                                    <option value="table_tennis">Table Tennis</option>
+                                    <option value="gym">Gym</option>
+                                    <option value="badminton">Badminton</option>
+                                    <option value="stretching">Stretching</option>
+                                    <option value="mobility_training">Mobility Training</option>
+                                    <option value="rehabilitation">Rehabilitation</option>
+                                    <option value="home_workouts">Home Workouts</option>
+                                    <option value="calisthenics">Calisthenics</option>
+                                </select>
+                        </div>
+                    </section>
+                    <section class="onboard-step" data-athlete>
+                        <h1>Set your level</h1>
+                        <p>It decides how strict the coach is.</p>
+                        <div class="form-group" data-cards="pill">
+                            <label class="form-label" for="skillLevel">Your level</label>
+                            <select id="skillLevel" class="form-select" required>
+                                <option value="beginner">Beginner</option>
+                                <option value="intermediate">Intermediate</option>
+                                <option value="advanced">Advanced</option>
                             </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="skillLevel">Skill Level</label>
-                        <select id="skillLevel" class="form-select" required>
-                            <option value="beginner">Beginner</option>
-                            <option value="intermediate">Intermediate</option>
-                            <option value="advanced">Advanced</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="dominantHand">Dominant Hand</label>
-                        <select id="dominantHand" class="form-select" required>
-                            <option value="right">Right</option>
-                            <option value="left">Left</option>
-                        </select>
-                    </div>
-                    <div class="grid grid-2">
-                        <div class="form-group">
-                            <label class="form-label" for="height">Height (cm)</label>
-                            <input type="number" id="height" class="form-input" min="100" max="250">
                         </div>
-                        <div class="form-group">
-                            <label class="form-label" for="weight">Weight (kg)</label>
-                            <input type="number" id="weight" class="form-input" min="30" max="200">
+                        <div class="form-group" data-cards="pill">
+                            <label class="form-label" for="dominantHand">Stronger hand</label>
+                            <select id="dominantHand" class="form-select" required>
+                                <option value="right">Right</option>
+                                <option value="left">Left</option>
+                            </select>
                         </div>
-                    </div>
-                    <fieldset class="form-group">
-                        <legend class="form-label">Training mode</legend>
-                        <label><input type="radio" name="signupTrainingMode" value="standard" checked> Standard Training</label>
-                        <label style="margin-left: 1rem;"><input type="radio" name="signupTrainingMode" value="adaptive"> Adaptive Training</label>
-                    </fieldset>
-                    <div id="signupAdaptiveOptions" class="form-group hidden" aria-live="polite">
-                        <h3>Personalize your adaptive training</h3>
-                        <p style="color: var(--text-secondary);">
-                            Choose the setup and learning goals that work for you. These preferences tailor
-                            available movement guidance and can be changed later.
-                        </p>
-                        <label class="form-label" for="signupAdaptiveSetup">Preferred training setup</label>
-                        <select id="signupAdaptiveSetup" class="form-select">
-                            <option value="standing">Standing</option>
-                            <option value="seated">Seated</option>
-                            <option value="wheelchair">Wheelchair-based</option>
-                        </select>
-                        <label class="form-label" for="signupAdaptiveExercise">Adaptive exercise focus</label>
-                        <select id="signupAdaptiveExercise" class="form-select">
-                            <option value="">Choose a training category first</option>
-                        </select>
-                        <label class="form-label" for="signupAdaptiveCamera">Preferred camera orientation</label>
-                        <select id="signupAdaptiveCamera" class="form-select">
-                            <option value="">Choose during each session</option>
-                            <option value="front">Front</option>
-                            <option value="side">Side</option>
-                        </select>
-                        <label class="form-label" for="signupAdaptiveGoals">Training goals</label>
-                        <select id="signupAdaptiveGoals" class="form-select" multiple size="4" aria-describedby="signupAdaptiveGoalsHelp">
-                            <option value="movement_consistency">Movement consistency</option>
-                            <option value="range_of_motion">Range of motion</option>
-                            <option value="balance_and_control">Balance and control</option>
-                            <option value="technique_confidence">Technique confidence</option>
-                        </select>
-                        <small id="signupAdaptiveGoalsHelp" style="color: var(--text-secondary);">Select any goals that matter to you. Use Ctrl (Windows) or Command (Mac) to select more than one.</small>
-                        <label class="form-label" for="signupAdaptiveEquipment">Equipment or support to account for</label>
-                        <input id="signupAdaptiveEquipment" class="form-input" placeholder="Optional, comma-separated">
-                        <label class="form-label" for="signupAdaptivePreferences">Accessibility preferences</label>
-                        <input id="signupAdaptivePreferences" class="form-input" placeholder="Optional, comma-separated preferences">
-                        <p role="status" style="color: var(--text-secondary);">You can change or remove these settings later. No diagnosis or disability information is required. Adaptive movement guidance is a training aid, not a medical assessment.</p>
-                    </div>
+                        <div class="grid grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="height">Height in cm (optional)</label>
+                                <input type="number" id="height" class="form-input" min="100" max="250">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="weight">Weight in kg (optional)</label>
+                                <input type="number" id="weight" class="form-input" min="30" max="200">
+                            </div>
+                        </div>
+                    </section>
+                    <section class="onboard-step" data-athlete data-skeleton>
+                        <h1>How do you train?</h1>
+                        <p>Adaptive Training adjusts the guidance for seated, wheelchair and supported movement.</p>
+                        <fieldset class="form-group onboard-mode">
+                            <legend class="form-label">Training mode</legend>
+                            <label><input type="radio" name="signupTrainingMode" value="standard" checked> Standard Training</label>
+                            <label><input type="radio" name="signupTrainingMode" value="adaptive"> Adaptive Training</label>
+                        </fieldset>
+                        <div id="signupAdaptiveOptions" class="form-group hidden" aria-live="polite">
+                            <h3>Personalize your adaptive training</h3>
+                            <p>
+                                Choose the setup and learning goals that work for you. These preferences tailor
+                                available movement guidance and can be changed later.
+                            </p>
+                            <label class="form-label" for="signupAdaptiveSetup">Preferred training setup</label>
+                            <select id="signupAdaptiveSetup" class="form-select">
+                                <option value="standing">Standing</option>
+                                <option value="seated">Seated</option>
+                                <option value="wheelchair">Wheelchair-based</option>
+                            </select>
+                            <label class="form-label" for="signupAdaptiveExercise">Adaptive exercise focus</label>
+                            <select id="signupAdaptiveExercise" class="form-select">
+                                <option value="">Choose a training category first</option>
+                            </select>
+                            <label class="form-label" for="signupAdaptiveCamera">Preferred camera orientation</label>
+                            <select id="signupAdaptiveCamera" class="form-select">
+                                <option value="">Choose during each session</option>
+                                <option value="front">Front</option>
+                                <option value="side">Side</option>
+                            </select>
+                            <label class="form-label" for="signupAdaptiveGoals">Training goals</label>
+                            <select id="signupAdaptiveGoals" class="form-select" multiple size="4" aria-describedby="signupAdaptiveGoalsHelp">
+                                <option value="movement_consistency">Movement consistency</option>
+                                <option value="range_of_motion">Range of motion</option>
+                                <option value="balance_and_control">Balance and control</option>
+                                <option value="technique_confidence">Technique confidence</option>
+                            </select>
+                            <small id="signupAdaptiveGoalsHelp">Select any goals that matter to you. Use Ctrl (Windows) or Command (Mac) to select more than one.</small>
+                            <label class="form-label" for="signupAdaptiveEquipment">Equipment or support to account for</label>
+                            <input id="signupAdaptiveEquipment" class="form-input" placeholder="Optional, comma-separated">
+                            <label class="form-label" for="signupAdaptivePreferences">Accessibility preferences</label>
+                            <input id="signupAdaptivePreferences" class="form-input" placeholder="Optional, comma-separated preferences">
+                            <p role="status">You can change or remove these settings later. No diagnosis or disability information is required. Adaptive movement guidance is a training aid, not a medical assessment.</p>
+                        </div>
+                    </section>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+                <section class="onboard-step">
+                    <h1>Create your account</h1>
+                    <div class="form-group">
+                        <label class="form-label" for="signupEmail">Email</label>
+                        <input type="email" id="signupEmail" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signupUsername">Username</label>
+                        <input type="text" id="signupUsername" class="form-input" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]{3,30}" autocomplete="username" aria-describedby="signupUsernameHelp" title="3-30 characters: letters, numbers, _ . -">
+                        <small id="signupUsernameHelp">3–30 characters: letters, numbers, underscores, periods or hyphens.</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signupPassword">Password</label>
+                        <div class="password-field">
+                            <input type="password" id="signupPassword" class="form-input" required minlength="6" maxlength="128" autocomplete="new-password">
+                            <button type="button" class="password-toggle-btn" data-toggle-for="signupPassword" aria-label="Show password">Show</button>
+                        </div>
+                    </div>
+                </section>
+                <div class="onboard-actions">
+                    <button type="button" class="btn btn-outline" id="onboardBack" hidden>Back</button>
+                    <button type="button" class="btn btn-primary" id="onboardNext" hidden>Next</button>
+                    <button type="submit" class="btn btn-primary" id="onboardSubmit">Create account</button>
+                </div>
             </form>
             <p class="text-center mt-3">
                 Already have an account? 
-                <a href="#" id="showLoginLink" style="color: var(--primary-color); font-weight: 500;">Login</a>
+                <a href="#" id="showLoginLink">Sign in</a>
             </p>
         </div>
 
@@ -173,10 +191,11 @@
         <div id="loadingSpinner" class="hidden">
             <div class="spinner"></div>
         </div>
-    </div>
+    </main>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=7"></script>
-    <script src="../js/auth.js?v=7"></script>
+    <script src="../js/auth-utils.js?v=8"></script>
+    <script src="../js/auth.js?v=8"></script>
+    <script type="module" src="../js/onboarding.js?v=3"></script>
 </body>
 </html>

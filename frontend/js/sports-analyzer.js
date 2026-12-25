@@ -27,10 +27,11 @@ class SportsAnalyzer {
             : { shoulder: 12, elbow: 14, wrist: 16 };
     }
 
-    addPoseSample(landmarksArray, timestamp) {
+    // frameSize: { frame_width, frame_height } of this sample, or {} if unknown.
+    addPoseSample(landmarksArray, timestamp, frameSize = {}) {
         if (timestamp - this.lastBufferedAt < this.bufferIntervalMs) return;
         this.lastBufferedAt = timestamp;
-        this.poseBuffer.push({ landmarks: landmarksArray, timestamp: timestamp / 1000 });
+        this.poseBuffer.push({ landmarks: landmarksArray, timestamp: timestamp / 1000, ...frameSize });
         if (this.poseBuffer.length > this.maxBufferSize) {
             this.poseBuffer.shift();
         }
@@ -447,7 +448,9 @@ class SportsAnalyzer {
                 feedbackClass += ' error';
             }
 
-            return `<div class="${feedbackClass}">${msg}</div>`;
+            // The class draws the mark, so the emoji in the text isn't shown twice.
+            const text = feedbackClass === 'feedback-item' ? msg : msg.replace(/^(✅|⚠️|❌)\s*/u, '');
+            return `<div class="${feedbackClass}">${text}</div>`;
         }).join('');
     }
 }

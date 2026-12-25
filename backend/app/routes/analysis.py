@@ -20,11 +20,6 @@ router = APIRouter(prefix="/api/analysis", tags=["Analysis"])
 
 
 # Pydantic Models
-class PoseData(BaseModel):
-    landmarks: List[Dict[str, float]]  # x, y, z, visibility for each landmark
-    timestamp: float
-
-
 class FrameSize(BaseModel):
     """Camera frame size in pixels. Landmark x/y are fractions of width/height, so angles
     can only be computed correctly when the server knows the frame's shape."""
@@ -41,12 +36,22 @@ class FrameSize(BaseModel):
         return to_frame_units(landmarks, self.frame_width, self.frame_height)
 
 
+class PoseData(FrameSize):
+    """One sample. Its own frame size wins over the request's: the size changes
+    when a phone is turned during the session."""
+    landmarks: List[Dict[str, float]]  # x, y, z, visibility for each landmark
+    timestamp: float
+
+
 class AnalysisRequest(FrameSize):
     sport_type: str
     skill_name: str
     pose_data: List[PoseData]
     session_id: Optional[int] = None
     adaptive: Optional[AdaptiveAnalysisConfig] = None
+
+    def sample_in_frame_units(self, pose: PoseData) -> List[Dict[str, float]]:
+        return (pose if pose.frame_width else self).in_frame_units(pose.landmarks)
 
 
 class AnalysisResponse(BaseModel):
@@ -89,11 +94,24 @@ def _validate_sport(sport_type: str):
         raise HTTPException(status_code=400, detail="Invalid sport type")
 
 
-def _validate_skill(analyzer, skill_name: str):
+def _analyzer_skill_name(sport_type: str, skill_name: str) -> str:
+    """Skill names are unique across sports in the database, so a name two
+    sports share is stored with its sport in front ("Badminton Smash"). The
+    analyzers know it without the sport ("Smash")."""
+    from ..sports_registry import SUPPORTED_SPORTS
+
+    name = skill_name.strip()
+    prefix = f"{SUPPORTED_SPORTS[sport_type]['name']} "
+    return name[len(prefix):] if name.casefold().startswith(prefix.casefold()) else name
+
+
+def _validate_skill(analyzer, skill_name: str) -> str:
+    """Return the skill as the analyzer spells it (its rules compare the exact
+    letters), or refuse a skill it has no rules for."""
     supported_skills = analyzer.get_supported_skills()
-    if supported_skills and skill_name.strip().casefold() not in {
-        skill.casefold() for skill in supported_skills
-    }:
+    name = _analyzer_skill_name(analyzer.sport_type, skill_name)
+    spelling = {skill.casefold(): skill for skill in supported_skills}
+    if supported_skills and name.casefold() not in spelling:
         raise HTTPException(
             status_code=400,
             detail={
@@ -103,14 +121,30 @@ def _validate_skill(analyzer, skill_name: str):
                 "supported_skills": supported_skills,
             },
         )
+    return spelling.get(name.casefold(), name)
+
+
+def is_scorable(sport_type: str, skill_name: str) -> bool:
+    """Whether the analyzers have rules for this skill of the catalogue."""
+    try:
+        analyzer = AnalysisService().analyzer_for(sport_type)
+    except UnregisteredSportError:
+        return False
+    supported = {skill.casefold() for skill in analyzer.get_supported_skills()}
+    return bool(supported) and _analyzer_skill_name(sport_type, skill_name).casefold() in supported
 
 
 def _load_open_session(
-    db: Session, session_id: int, current_athlete: Athlete, sport_type: str
+    db: Session,
+    session_id: int,
+    current_athlete: Athlete,
+    sport_type: str,
+    skill_name: str,
+    adaptive: Optional[AdaptiveAnalysisConfig] = None,
 ) -> SessionModel:
     """Fetch the session an analysis will score, refusing any the caller
     can't legitimately score: someone else's, an already-completed one (its
-    scores are final), or one for a different sport."""
+    scores are final), or one for a different sport or skill."""
     session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
     # 404 rather than 403 for someone else's session: it doesn't reveal that
     # the id exists, and the frontend treats any 403 as an expired login.
@@ -126,6 +160,23 @@ def _load_open_session(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="sport_type does not match the session",
         )
+    # Older sessions may have no skill recorded.
+    if session.skill_name and (
+        _analyzer_skill_name(sport_type, session.skill_name).casefold()
+        != _analyzer_skill_name(sport_type, skill_name).casefold()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="skill_name does not match the session",
+        )
+    # Adaptive exercises have their own scoring rules, whatever the skill is called.
+    recorded = (session.adaptive_setup, session.adaptive_exercise) if session.adaptive_mode else None
+    requested = (adaptive.setup, adaptive.exercise) if adaptive else None
+    if recorded != requested:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="adaptive exercise does not match the session",
+        )
     return session
 
 
@@ -137,30 +188,46 @@ def _store_server_scores(db: Session, session: SessionModel, result: Dict[str, A
     claim a 100.
     """
     if result.get("supported") is False:
-        session.performance_score = None
-        session.technique_accuracy = None
-        session.balance_score = None
-        session.reaction_score = None
-        session.joint_summary = None
-        session.session_data = {
-            "evaluation_status": "unsupported",
-            "reason": result.get("reason"),
-            "server_scored": True,
+        values = {
+            "performance_score": None,
+            "technique_accuracy": None,
+            "balance_score": None,
+            "reaction_score": None,
+            "joint_summary": None,
+            "session_data": {
+                "evaluation_status": "unsupported",
+                "reason": result.get("reason"),
+                "server_scored": True,
+            },
         }
     else:
-        session.performance_score = result.get("overall_score")
-        session.technique_accuracy = result.get("technique_accuracy")
-        session.balance_score = result.get("balance_score")
-        session.reaction_score = result.get("reaction_score")
-        session.joint_summary = (result.get("detailed_analysis") or {}).get("joint_deviation_summary")
-        session.session_data = {
-            "reaction_status": result.get("reaction_status"),
-            "pose_confidence": result.get("pose_confidence"),
-            "calibration_status": result.get("calibration_status"),
-            "evaluation_status": result.get("evaluation_status"),
-            "reliability_reasons": result.get("reliability_reasons", []),
-            "server_scored": True,
+        values = {
+            "performance_score": result.get("overall_score"),
+            "technique_accuracy": result.get("technique_accuracy"),
+            "balance_score": result.get("balance_score"),
+            "reaction_score": result.get("reaction_score"),
+            "joint_summary": (result.get("detailed_analysis") or {}).get("joint_deviation_summary"),
+            "session_data": {
+                "reaction_status": result.get("reaction_status"),
+                "pose_confidence": result.get("pose_confidence"),
+                "calibration_status": result.get("calibration_status"),
+                "evaluation_status": result.get("evaluation_status"),
+                "reliability_reasons": result.get("reliability_reasons", []),
+                "server_scored": True,
+            },
         }
+    # The analysis takes a while; the session may have been completed meanwhile
+    # and its (missing) score already counted in the athlete's stats. Checked in
+    # the UPDATE itself, so it also holds on SQLite, which has no row locks.
+    written = db.query(SessionModel).filter(
+        SessionModel.id == session.id, SessionModel.is_completed.isnot(True)
+    ).update(values, synchronize_session=False)
+    if not written:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Session is already completed; its scores can no longer change",
+        )
     db.commit()
 
 
@@ -182,7 +249,9 @@ def analyze_technique(
     _validate_sport(request.sport_type)
     session = None
     if request.session_id is not None:
-        session = _load_open_session(db, request.session_id, current_athlete, request.sport_type)
+        session = _load_open_session(
+            db, request.session_id, current_athlete, request.sport_type, request.skill_name, request.adaptive
+        )
 
     result = _run_analysis(request, current_athlete)
     if session is not None:
@@ -198,7 +267,7 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
             raise HTTPException(status_code=400, detail="Adaptive exercise is unavailable for this category")
         _, dominant_hand = _athlete_context(current_athlete)
         adaptive_results = [
-            evaluate_adaptive_frame(request.in_frame_units(pose.landmarks), request.adaptive, dominant_hand)
+            evaluate_adaptive_frame(request.sample_in_frame_units(pose), request.adaptive, dominant_hand)
             for pose in request.pose_data
         ]
         reliable = [result for result in adaptive_results if result.get("score") is not None]
@@ -242,17 +311,17 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
 
     skill_level, dominant_hand = _athlete_context(current_athlete)
     analysis_service = AnalysisService()
-    _validate_skill(
+    skill_name = _validate_skill(
         analysis_service.analyzer_for(request.sport_type),
         request.skill_name,
     )
 
-    pose_sequence = [request.in_frame_units(pose.landmarks) for pose in request.pose_data]
+    pose_sequence = [request.sample_in_frame_units(pose) for pose in request.pose_data]
     timestamps = [pose.timestamp for pose in request.pose_data]
 
     try:
         session_result = analysis_service.analyze_session(
-            request.sport_type, request.skill_name, pose_sequence, skill_level, dominant_hand, timestamps
+            request.sport_type, skill_name, pose_sequence, skill_level, dominant_hand, timestamps
         )
     except UnregisteredSportError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -269,7 +338,7 @@ def _run_analysis(request: AnalysisRequest, current_athlete: Athlete) -> Dict[st
 
     frame_results = [
         analysis_service.analyzer_for(request.sport_type).analyze_frame_full(
-            landmarks, request.skill_name, skill_level, dominant_hand
+            landmarks, skill_name, skill_level, dominant_hand
         )
         for landmarks in pose_sequence
     ]
@@ -344,14 +413,14 @@ def get_realtime_feedback(
 
     skill_level, dominant_hand = _athlete_context(current_athlete)
     analysis_service = AnalysisService()
-    _validate_skill(
+    skill_name = _validate_skill(
         analysis_service.analyzer_for(request.sport_type),
         request.skill_name,
     )
 
     try:
         result = analysis_service.analyze_frame(
-            request.sport_type, request.skill_name, request.in_frame_units(request.landmarks),
+            request.sport_type, skill_name, request.in_frame_units(request.landmarks),
             skill_level, dominant_hand
         )
     except UnregisteredSportError as e:

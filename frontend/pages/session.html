@@ -4,17 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Training Session - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
     <script src="../js/config.js?v=1"></script>
 </head>
 <body>
     <!-- Navigation -->
     <nav class="navbar">
         <div class="container">
-            <a href="dashboard.html" class="navbar-brand">🎯 PocketCoach AI</a>
+            <a href="dashboard.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
             <ul class="navbar-nav">
                 <li><a href="dashboard.html">Dashboard</a></li>
                 <li><a href="session.html">Start Session</a></li>
@@ -43,6 +42,7 @@
                 <select id="skillSelect" class="form-select" required>
                     <option value="">Loading skills...</option>
                 </select>
+                <p id="skillNote" role="status" style="color: var(--text-secondary);"></p>
             </div>
             <fieldset class="form-group">
                 <legend class="form-label">Training mode</legend>
@@ -74,7 +74,7 @@
     </div>
     </div>
 
-    <script src="../js/auth-utils.js?v=7"></script>
+    <script src="../js/auth-utils.js?v=8"></script>
     <script>
         // Show admin link for coaches
         document.addEventListener('DOMContentLoaded', function() {
@@ -101,6 +101,6 @@
             }
         });
     </script>
-    <script src="../js/session.js?v=5"></script>
+    <script src="../js/session.js?v=6"></script>
 </body>
 </html>

@@ -29,6 +29,9 @@ class Athlete(Base):
     
     # Membership & Performance
     membership_tier = Column(String, default="free")  # free / pro
+    # Start times (ISO, UTC) of sessions deleted within the free plan's 30 days:
+    # deleting a session doesn't give it back. Holds nothing else about them.
+    deleted_session_starts = Column(JSON, nullable=True)
     total_sessions = Column(Integer, default=0)
     performance_rating = Column(Float, default=0.0)  # 0-100
 

@@ -42,6 +42,12 @@ function frameSizeFields() {
 }
 const AUDIO_MIN_GAP_MS = 4000;
 
+// Clock for pose samples: stands still during a pause, or the server would
+// read a pause as a slow reaction.
+function trainingNow() {
+    return Date.now() - pausedAccumulatedMs;
+}
+
 // The feedback panel used to be rebuilt from HTML on every camera frame (up
 // to 30 times a second), which is costly on phones, and the server's
 // feedback was wiped by the next frame's rebuild. Now the panel shows local
@@ -163,8 +169,8 @@ async function initLiveSession() {
             const enabled = !poseDetector.isolateSubject;
             poseDetector.setIsolateSubject(enabled);
             toggleIsolateBtn.textContent = enabled
-                ? '🫥 Isolate Subject: On'
-                : '🫥 Isolate Subject (Hide Background)';
+                ? 'Isolate Subject: On'
+                : 'Isolate Subject (Hide Background)';
         });
     }
 
@@ -192,7 +198,7 @@ async function toggle3dView() {
         skeleton3D.hide();
         videoEl.style.display = '';
         canvasEl.style.display = '';
-        toggle3dBtn.textContent = '🧍 Show Digital Twin (3D Skeleton)';
+        toggle3dBtn.textContent = 'Show Digital Twin (3D Skeleton)';
         return;
     }
 
@@ -203,11 +209,11 @@ async function toggle3dView() {
         videoEl.style.display = 'none';
         canvasEl.style.display = 'none';
         skeleton3D.show();
-        toggle3dBtn.textContent = '📷 Show Camera View';
+        toggle3dBtn.textContent = 'Show Camera View';
     } catch (error) {
         console.error('Failed to load 3D skeleton view:', error);
         alert('Could not load the 3D Digital Twin view.');
-        toggle3dBtn.textContent = '🧍 Show Digital Twin (3D Skeleton)';
+        toggle3dBtn.textContent = 'Show Digital Twin (3D Skeleton)';
     } finally {
         toggle3dBtn.disabled = false;
     }
@@ -218,7 +224,7 @@ async function startCamera() {
 
     const success = await poseDetector.startCamera();
     if (!success) {
-        setCameraStatus('Unable to start camera. Click Start Camera and allow browser permission.', true);
+        setCameraStatus(poseDetector.startProblem || 'The camera was not started.', true);
         document.getElementById('startCameraBtn').classList.remove('hidden');
         document.getElementById('stopCameraBtn').classList.add('hidden');
         return;
@@ -232,17 +238,7 @@ async function startCamera() {
     poseDetector.setOnModelChangeCallback(() => {
         setCameraStatus('Switched to a lighter pose model so tracking stays smooth on this device.');
     });
-    poseDetector.setOnTrackingStateCallback(({ state, consecutiveMisses }) => {
-        if (state === 'tracking') {
-            setCameraStatus('Camera active. Pose detection and tracking are running.');
-        } else if (state === 'degraded') {
-            setCameraStatus('Pose detected, but landmark visibility is low. Move fully into frame.', true);
-        } else if (state === 'lost') {
-            setCameraStatus(`Pose tracking lost (${consecutiveMisses} frames). Reposition yourself in view.`, true);
-        } else if (state === 'error') {
-            setCameraStatus('Pose detection failed for a camera frame. Check camera performance.', true);
-        }
-    });
+    poseDetector.setOnTrackingStateCallback(onTrackingState);
 
     if (fpsTimer) {
         clearInterval(fpsTimer);
@@ -285,7 +281,7 @@ function pauseSession() {
         sessionTimer = null;
     }
 
-    document.getElementById('pauseBtn').textContent = '▶️ Resume';
+    document.getElementById('pauseBtn').textContent = 'Resume';
     const badge = document.getElementById('pausedBadge');
     badge.classList.remove('hidden');
     badge.style.display = 'flex';
@@ -306,7 +302,7 @@ function resumeSession() {
 
     startSessionTimer();
 
-    document.getElementById('pauseBtn').textContent = '⏸️ Pause';
+    document.getElementById('pauseBtn').textContent = 'Pause';
     const badge = document.getElementById('pausedBadge');
     badge.classList.add('hidden');
     badge.style.display = 'none';
@@ -316,7 +312,7 @@ function resumeSession() {
 function toggleAudioCoaching() {
     audioCoachingEnabled = !audioCoachingEnabled;
     const btn = document.getElementById('toggleAudioBtn');
-    btn.textContent = audioCoachingEnabled ? '🔊 Audio Coaching: On' : '🔊 Audio Coaching: Off';
+    btn.textContent = audioCoachingEnabled ? 'Audio Coaching: On' : 'Audio Coaching: Off';
     if (!audioCoachingEnabled && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
     }
@@ -342,24 +338,44 @@ function speakFeedback(feedbackList) {
     window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
 }
 
+function onTrackingState({ state, consecutiveMisses }) {
+    if (state === 'lost') clearLiveScore();
+    if (state === 'tracking') {
+        setCameraStatus('Camera active. Pose detection and tracking are running.');
+    } else if (state === 'degraded') {
+        setCameraStatus('Pose detected, but landmark visibility is low. Move fully into frame.', true);
+    } else if (state === 'lost') {
+        setCameraStatus(`Pose tracking lost (${consecutiveMisses} frames). Reposition yourself in view.`, true);
+    } else if (state === 'error') {
+        setCameraStatus('Pose detection failed for a camera frame. Check camera performance.', true);
+    }
+}
+
+// The server has no scoring rules for this skill. Adaptive exercises have their own.
+function practiceOnly() {
+    return currentSkill.scorable === false && !adaptiveConfig;
+}
+
 function onPoseResults(landmarks) {
     if (isPaused) return;
+
+    const frameSize = poseDetector.getFrameSize();
+    if (frameSize.width > 0 && frameSize.height > 0) lastFrameSize = frameSize;
 
     const quality = poseDetector.getLandmarkQuality(landmarks);
     if (!quality.reliable) {
         renderFeedback([
             '⚠️ Unable to evaluate reliably - move fully into frame and repeat the movement.'
         ]);
+        clearLiveScore();
         setLiveScoreStatus(`Pose quality too low (${Math.round(quality.coverage * 100)}%)`);
-        sportsAnalyzer.addPoseSample(poseDetector.landmarksToArray(landmarks), Date.now());
+        sportsAnalyzer.addPoseSample(poseDetector.landmarksToArray(landmarks), trainingNow(), frameSizeFields());
         return;
     }
 
-    setLiveScoreStatus('');
+    setLiveScoreStatus(practiceOnly() ? 'Practice only, no score' : '');
     // Angles must be measured with x and y in the same unit; raw landmarks are
     // still used for drawing, the 3D view and the server (which converts itself).
-    const frameSize = poseDetector.getFrameSize();
-    if (frameSize.width > 0 && frameSize.height > 0) lastFrameSize = frameSize;
     const frameLandmarks = PoseAspect.toFrameUnits(landmarks, lastFrameSize.width, lastFrameSize.height);
     const localAnalysis = sportsAnalyzer.analyzeLocally(frameLandmarks, currentSkill.name);
 
@@ -386,10 +402,10 @@ function onPoseResults(landmarks) {
     // Downsampled buffer used at session end for a real, backend-computed
     // technique/balance/reaction analysis of the whole session (not just a
     // client-side running average).
-    sportsAnalyzer.addPoseSample(poseDetector.landmarksToArray(landmarks), Date.now());
+    sportsAnalyzer.addPoseSample(poseDetector.landmarksToArray(landmarks), trainingNow(), frameSizeFields());
 
     const now = Date.now();
-    if (!realtimeRequestInFlight && now - lastRealtimeRequestAt >= REALTIME_FEEDBACK_INTERVAL_MS) {
+    if (!practiceOnly() && !realtimeRequestInFlight && now - lastRealtimeRequestAt >= REALTIME_FEEDBACK_INTERVAL_MS) {
         lastRealtimeRequestAt = now;
         sendToBackendForAnalysis(landmarks);
     }
@@ -397,6 +413,7 @@ function onPoseResults(landmarks) {
 
 async function sendToBackendForAnalysis(landmarks) {
     realtimeRequestInFlight = true;
+    const tracked = trackingEpoch;
     try {
         const landmarksArray = poseDetector.landmarksToArray(landmarks);
 
@@ -419,7 +436,8 @@ async function sendToBackendForAnalysis(landmarks) {
 
             const analysis = await response.json();
             sportsAnalyzer.addServerResult(analysis);
-            recordLiveScoreSample(analysis.score, analysis.technique_accuracy, analysis.reaction_score, analysis.balance_score);
+            // The athlete left the view meanwhile: this score is for an earlier pose.
+            if (tracked === trackingEpoch) recordLiveScoreSample(analysis.score, analysis.technique_accuracy, analysis.reaction_score, analysis.balance_score);
 
             // Ideal-form overlay: color-codes the 3D skeleton's joints from
             // the backend's own deviation classification (reuses the
@@ -466,10 +484,24 @@ function rollingAverage(samples, newValue) {
     return samples.reduce((a, b) => a + b, 0) / samples.length;
 }
 
+// Goes up whenever the current pose can't be scored; answers to older requests
+// are then out of date.
+let trackingEpoch = 0;
+
+// The current pose can't be scored: an older score would look current.
+function clearLiveScore() {
+    trackingEpoch += 1;
+    if (liveScoreSamples.overall.length >= LIVE_SCORE_MIN_SAMPLES) updateLiveScore(null, null, null, null);
+}
+
 // Feeds one real backend analysis result into the rolling window and
 // updates the live display once there's enough signal to show a number
 // that isn't just a single noisy frame.
 function recordLiveScoreSample(overall, technique, reaction, balance) {
+    if (typeof overall !== 'number') {
+        clearLiveScore();
+        return;
+    }
     const smoothedOverall = rollingAverage(liveScoreSamples.overall, overall);
     const smoothedTechnique = rollingAverage(liveScoreSamples.technique, technique);
     const smoothedReaction = rollingAverage(liveScoreSamples.reaction, reaction ?? null);
@@ -486,14 +518,17 @@ function recordLiveScoreSample(overall, technique, reaction, balance) {
 }
 
 function updateLiveScore(overall, technique, reaction, balance) {
-    document.getElementById('liveScore').textContent = Math.round(overall);
-    document.getElementById('liveTechnique').textContent = Math.round(technique);
-    document.getElementById('liveReaction').textContent = reaction === null ? 'N/A' : Math.round(reaction);
-    document.getElementById('liveBalance').textContent = Math.round(balance);
+    // null = not measured (adaptive training only reports an overall score).
+    const shown = (value) => value === null ? 'N/A' : Math.round(value);
+    document.getElementById('liveScore').textContent = shown(overall);
+    document.getElementById('liveTechnique').textContent = shown(technique);
+    document.getElementById('liveReaction').textContent = shown(reaction);
+    document.getElementById('liveBalance').textContent = shown(balance);
 
     const scoreDisplay = document.getElementById('liveScore');
     scoreDisplay.className = 'score-display';
-    if (overall >= 90) scoreDisplay.classList.add('excellent');
+    if (overall === null) scoreDisplay.classList.add('unevaluable');
+    else if (overall >= 90) scoreDisplay.classList.add('excellent');
     else if (overall >= 75) scoreDisplay.classList.add('good');
     else if (overall >= 60) scoreDisplay.classList.add('average');
     else scoreDisplay.classList.add('poor');
@@ -509,8 +544,21 @@ function startSessionTimer() {
     }, 1000);
 }
 
+let endingSession = false;
+
 async function endSession() {
+    // Two buttons end the session, and saving takes a moment.
+    if (endingSession) return;
     if (!confirm('Are you sure you want to end this session?')) return;
+    endingSession = true;
+    try {
+        await saveAndSummarize();
+    } finally {
+        endingSession = false;
+    }
+}
+
+async function saveAndSummarize() {
 
     stopCamera();
 
@@ -549,7 +597,12 @@ async function endSession() {
     // "not_measured"/"insufficient_data" status instead of a guess).
     let serverDetailedCounts = null;
     const poseBuffer = sportsAnalyzer.getPoseBuffer();
-    if (poseBuffer.length > 0) {
+    if (practiceOnly()) {
+        sessionUpdate.session_data = {
+            evaluation_status: 'unsupported',
+            reason: 'Practice only: this skill has no scoring rules yet.'
+        };
+    } else if (poseBuffer.length > 0) {
         try {
             const response = await fetchWithAuth(`${API_URL}/api/analysis/analyze`, {
                 method: 'POST',

@@ -47,15 +47,15 @@ async function loadProfile() {
 
         const sportDisplay = (sport) => {
             const mapping = {
-                table_tennis: '🏓 Table Tennis',
-                boxing: '🥊 Boxing',
-                badminton: '🏸 Badminton',
-                gym: '🏋️ Gym',
-                stretching: '🤸 Stretching',
-                mobility_training: '🦴 Mobility Training',
-                rehabilitation: '🩺 Rehabilitation',
-                home_workouts: '🏠 Home Workouts',
-                calisthenics: '💪 Calisthenics'
+                table_tennis: 'Table Tennis',
+                boxing: 'Boxing',
+                badminton: 'Badminton',
+                gym: 'Gym',
+                stretching: 'Stretching',
+                mobility_training: 'Mobility Training',
+                rehabilitation: 'Rehabilitation',
+                home_workouts: 'Home Workouts',
+                calisthenics: 'Calisthenics'
             };
             return mapping[sport] || sport;
         };
@@ -88,6 +88,7 @@ async function loadProfile() {
         document.getElementById('updateHeight').value = athlete.height || '';
         document.getElementById('updateWeight').value = athlete.weight || '';
         document.getElementById('updateTrainingFrequency').value = athlete.training_frequency_per_week || 0;
+        physicalStatsLoaded = true;
         document.getElementById('updateSkillLevel').value = athlete.skill_level;
         document.getElementById('updateDominantHand').value = athlete.dominant_hand;
 
@@ -118,16 +119,16 @@ async function loadProfile() {
         const dropdownToggle = document.getElementById('linkedSportsToggle');
         const dropdownWrapper = document.getElementById('profileLinkedSportsDropdown');
         if (dropdownToggle && dropdownWrapper) {
-            dropdownToggle.addEventListener('click', () => {
-                dropdownWrapper.classList.toggle('open');
-            });
+            // onclick, not addEventListener: loadProfile() runs again after every
+            // save, and a second listener would close the menu it just opened.
+            dropdownToggle.onclick = () => dropdownWrapper.classList.toggle('open');
         }
 
-        document.addEventListener('click', (event) => {
+        document.onclick = (event) => {
             if (!dropdownWrapper?.contains(event.target)) {
                 dropdownWrapper?.classList.remove('open');
             }
-        });
+        };
 
         const linkedSportsCheckboxes = document.querySelectorAll('#linkedSportsMenu input[type="checkbox"]');
         linkedSportsCheckboxes.forEach(checkbox => {
@@ -422,7 +423,7 @@ async function loadStatistics() {
         if (response.ok) {
             const stats = await response.json();
             document.getElementById('statTotalSessions').textContent = stats.total_sessions;
-            document.getElementById('statAvgPerformance').textContent = Math.round(stats.average_performance);
+            document.getElementById('statAvgPerformance').textContent = stats.average_performance === null ? 'N/A' : Math.round(stats.average_performance);
         }
 
     } catch (error) {
@@ -430,9 +431,17 @@ async function loadStatistics() {
     }
 }
 
-// Update physical stats form
+// Update physical stats form. Blank fields clear the saved values, so it must
+// not be sent before they have been filled in.
+let physicalStatsLoaded = false;
+
 document.getElementById('updatePhysicalForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    if (!physicalStatsLoaded) {
+        showAlert('Your profile is still loading. Please try again in a moment.', 'error');
+        return;
+    }
 
     const height = document.getElementById('updateHeight').value;
     const weight = document.getElementById('updateWeight').value;
@@ -584,14 +593,14 @@ async function loadDigitalTwin() {
         content.classList.remove('hidden');
 
         const trendLabels = {
-            improving: '📈 Improving',
-            declining: '📉 Declining',
-            stable: '➖ Stable',
+            improving: 'Improving',
+            declining: 'Declining',
+            stable: 'Stable',
             insufficient_data: 'Not enough data yet'
         };
         document.getElementById('twinTrendDirection').textContent = trendLabels[twin.trend_direction] || twin.trend_direction;
 
-        drawTrendSparkline(document.getElementById('twinTrendCanvas'), twin.score_trend.map(p => p.score));
+        drawTrendSparkline(document.getElementById('twinTrendCanvas'), twin.score_trend.map(p => p.score).filter(score => score !== null));
 
         const perSportEl = document.getElementById('twinPerSport');
         const sports = Object.entries(twin.per_sport || {});
@@ -599,7 +608,7 @@ async function loadDigitalTwin() {
             ? sports.map(([sport, stats]) => `
                 <div class="flex justify-between" style="padding: 0.25rem 0; border-bottom: 1px solid var(--border-color);">
                     <span>${sport.replace(/_/g, ' ')}</span>
-                    <span>${stats.avg_score.toFixed(1)} avg (${stats.session_count} sessions, ${stats.trend_direction})</span>
+                    <span>${stats.avg_score === null ? 'N/A' : stats.avg_score.toFixed(1)} avg (${stats.session_count} sessions, ${stats.trend_direction})</span>
                 </div>
             `).join('')
             : '<p style="color: var(--text-secondary);">No per-sport data yet.</p>';
@@ -616,18 +625,19 @@ async function loadDigitalTwin() {
 }
 
 function drawTrendSparkline(canvas, scores) {
-    if (!canvas || scores.length === 0) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const width = canvas.width;
     const height = canvas.height;
     ctx.clearRect(0, 0, width, height);
+    if (scores.length === 0) return;
 
     const padding = 10;
     const min = Math.min(...scores, 0);
     const max = Math.max(...scores, 100);
     const range = Math.max(max - min, 1);
 
-    ctx.strokeStyle = '#2563eb';
+    ctx.strokeStyle = '#D3EBF9';
     ctx.lineWidth = 2;
     ctx.beginPath();
     scores.forEach((score, i) => {
@@ -638,7 +648,7 @@ function drawTrendSparkline(canvas, scores) {
     });
     ctx.stroke();
 
-    ctx.fillStyle = '#2563eb';
+    ctx.fillStyle = '#D3EBF9';
     scores.forEach((score, i) => {
         const x = padding + (i / Math.max(scores.length - 1, 1)) * (width - padding * 2);
         const y = height - padding - ((score - min) / range) * (height - padding * 2);

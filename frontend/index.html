@@ -3,202 +3,160 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PocketCoach AI - Real-Time Sports Technique Coach</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
+    <title>PocketCoach AI: see your form while you train</title>
+    <meta name="description" content="PocketCoach watches you train through your camera, measures your joints and tells you what to fix while you are still moving. Nine kinds of training, in your browser.">
+    <meta name="theme-color" content="#101820">
+    <link rel="icon" href="assets/icon.png" type="image/png">
+    <link rel="preload" href="assets/fonts/BarlowCondensed-BoldItalic.woff" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="assets/fonts/Poppins-Regular.woff" as="font" type="font/woff" crossorigin>
+    <link rel="stylesheet" href="css/landing.css?v=6">
+    <script>document.documentElement.classList.add('js');</script>
 </head>
-<body class="landing-page">
-    <!-- Navigation -->
-    <nav class="navbar">
-        <div class="container">
-            <a href="index.html" class="navbar-brand">🎯 PocketCoach AI</a>
-            <ul class="navbar-nav">
-                <li><a href="#features">Features</a></li>
-                <li><a href="#sports">Sports</a></li>
-                <li><a href="pages/demo.html">Try Demo</a></li>
-                <li><a href="pages/for-coaches.html">For Coaches</a></li>
-                <li><a href="pages/login.html" class="btn btn-primary">Get Started</a></li>
-            </ul>
-        </div>
-    </nav>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="container">
-            <h1>Your AI-Powered Sports Coach</h1>
-            <p>Real-time technique correction across 37 sports, from racket sports to martial arts to fitness training</p>
-            <p>Master your form. Improve your performance. Train smarter.</p>
-            <div class="flex gap-2 justify-center mt-2">
-                <a href="pages/login.html" class="btn btn-large btn-secondary">Start Training Now</a>
-                <a href="pages/demo.html" class="btn btn-large btn-outline" style="border-color: white; color: white;">Try It Live (No Sign Up)</a>
+    <header class="bar">
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
+        <nav aria-label="Main">
+            <a href="#how">How it works</a>
+            <a href="#sports">Sports</a>
+            <a href="pages/for-coaches.html">For coaches</a>
+            <a href="pages/demo.html">Live demo</a>
+        </nav>
+        <a class="button small" href="pages/login.html">Sign in</a>
+    </header>
+
+    <div class="stage" aria-hidden="true">
+        <canvas id="athlete"></canvas>
+        <svg id="arc"><path id="arcLimbs"/><path id="arcSweep"/></svg>
+        <div id="angle" class="angle"><b>0</b><span>elbow</span></div>
+    </div>
+
+    <main id="main">
+        <section class="hero" id="hero">
+            <h1 aria-label="See your form"><span class="line">See your</span> <span class="line">form</span></h1>
+            <div class="hero-copy">
+                <p>PocketCoach watches you train through your camera, measures your joints and tells you what to fix while you are still moving.</p>
+                <div class="actions">
+                    <a class="button" href="pages/demo.html">Try it live</a>
+                    <a class="button glass" href="pages/login.html#signup">Create an account</a>
+                </div>
+                <p class="fine">The live demo needs a camera, not an account.</p>
             </div>
-        </div>
-    </section>
-
-    <!-- Main Content -->
-    <main class="container" style="padding: 4rem 2rem;">
-        <!-- Sports Selection -->
-        <section id="sports">
-            <h2 class="text-center mb-4">Choose Your Sport</h2>
-            <p class="text-center mb-4" style="color: var(--text-secondary);">
-                Start with one of our three flagship sports below, or pick from 34 more.
-            </p>
-
-            <div class="sport-cards">
-                <!-- Table Tennis Card -->
-                <div class="sport-card table-tennis">
-                    <div class="sport-icon">🏓</div>
-                    <h3>Table Tennis</h3>
-                    <p>Perfect your strokes, footwork, and reaction time with AI-powered analysis.</p>
-                    <ul style="text-align: left; margin: 1rem 0;">
-                        <li>Forehand & Backhand Drive</li>
-                        <li>Topspin & Backspin</li>
-                        <li>Serve Technique</li>
-                        <li>Footwork Analysis</li>
-                        <li>Smash Execution</li>
-                    </ul>
-                    <a href="pages/login.html" class="btn btn-primary">Train Table Tennis</a>
-                </div>
-
-                <!-- Boxing Card -->
-                <div class="sport-card boxing">
-                    <div class="sport-icon">🥊</div>
-                    <h3>Boxing</h3>
-                    <p>Master punches, defense, and movement with real-time form correction.</p>
-                    <ul style="text-align: left; margin: 1rem 0;">
-                        <li>Jab, Cross, Hook, Uppercut</li>
-                        <li>Guard Position</li>
-                        <li>Slip & Roll Defense</li>
-                        <li>Pivot Footwork</li>
-                        <li>Combination Drills</li>
-                    </ul>
-                    <a href="pages/login.html" class="btn btn-primary">Train Boxing</a>
-                </div>
-                <!-- Badminton Card -->
-                <div class="sport-card badminton">
-                    <div class="sport-icon">🏸</div>
-                    <h3>Badminton</h3>
-                    <p>Refine your footwork, net play, and attacking shots with smart analysis.</p>
-                    <ul style="text-align: left; margin: 1rem 0;">
-                        <li>Serve Technique</li>
-                        <li>Clear & Smash</li>
-                        <li>Drop Shot Control</li>
-                        <li>Net Play Precision</li>
-                        <li>Split Step Footwork</li>
-                    </ul>
-                    <a href="pages/login.html" class="btn btn-primary">Train Badminton</a>
-                </div>
-            </div>
-
-            <div id="moreSportsContainer" class="mt-4"></div>
+            <p class="drag" aria-hidden="true">Drag to turn the athlete</p>
         </section>
 
-        <!-- Features Section -->
-        <section id="features" style="margin-top: 4rem;">
-            <h2 class="text-center mb-4">Powerful Features</h2>
-            <div class="grid grid-3">
-                <div class="card">
-                    <h4>📹 Real-Time Analysis</h4>
-                    <p>Get instant feedback on your technique using advanced AI pose detection with MediaPipe.</p>
+        <section class="story" id="how" aria-label="How it works">
+            <div class="story-pin">
+                <article class="step">
+                    <h2>It finds your joints</h2>
+                    <p>Shoulders, elbows, wrists, hips, knees and ankles: 33 points on your body, found again in every camera frame.</p>
+                </article>
+                <article class="step">
+                    <h2>It measures the angle</h2>
+                    <p>A straight punch opens the elbow past 160°. This one stops short. You can't feel that in the middle of a round, but it can be measured.</p>
+                </article>
+                <article class="step">
+                    <h2>It tells you what to fix</h2>
+                    <p>One short cue, on screen or read aloud, while there is still time to use it. Keep scrolling to finish the punch.</p>
+                    <p class="cue" id="cue" data-good="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico-warn" d="M12 6.5v6.5M12 17v.4"/><path class="ico-good" d="M6.5 12.5l3.8 3.8 7.4-8.2"/></svg>
+                        <span id="cueText">Punch not fully extended.</span>
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <section class="sports" id="sports">
+            <div class="sports-pin">
+                <div class="sports-head">
+                    <h2>Nine ways to train</h2>
+                    <p>Each has its own skills. Some are practice only, without a score.</p>
                 </div>
-                <div class="card">
-                    <h4>📊 Performance Tracking</h4>
-                    <p>Monitor your progress with detailed metrics including technique accuracy, reaction time, and balance.</p>
+                <ul class="rail" id="rail">
+                    <li><a href="pages/login.html#signup=boxing"><img src="assets/photos/boxing.webp" alt="Boxer throwing a straight punch at a heavy bag" width="900" height="1199"><h3>Boxing</h3><p>Jab, cross, hook, guard</p></a></li>
+                    <li><a href="pages/login.html#signup=badminton"><img src="assets/photos/badminton.webp" alt="Badminton player in a low lunge" width="900" height="1350"><h3>Badminton</h3><p>Smash, clear, net play</p></a></li>
+                    <li><a href="pages/login.html#signup=gym"><img src="assets/photos/gym.webp" alt="Man curling a barbell" width="900" height="611"><h3>Gym</h3><p>Squat, push-up, rep counting</p></a></li>
+                    <li><a href="pages/login.html#signup=table_tennis"><img src="assets/photos/table_tennis.webp" alt="Table tennis player reaching for a backhand" width="900" height="600"><h3>Table tennis</h3><p>Drives, topspin, serve</p></a></li>
+                    <li><a href="pages/login.html#signup=calisthenics"><img src="assets/photos/calisthenics.webp" alt="Man holding an L-sit on a pull-up bar" width="900" height="1350"><h3>Calisthenics</h3><p>Bodyweight strength</p></a></li>
+                    <li><a href="pages/login.html#signup=mobility_training"><img src="assets/photos/mobility_training.webp" alt="Man reaching up from a deep lunge" width="800" height="702"><h3>Mobility</h3><p>Range, with control</p></a></li>
+                    <li><a href="pages/login.html#signup=stretching"><img src="assets/photos/stretching.webp" alt="Person folding forward over a straight leg" width="900" height="600"><h3>Stretching</h3><p>Slow, steady positions</p></a></li>
+                    <li><a href="pages/login.html#signup=home_workouts"><img src="assets/photos/home_workouts.webp" alt="Man doing a push-up in a living room" width="900" height="600"><h3>Home workouts</h3><p>No equipment needed</p></a></li>
+                    <li><a href="pages/login.html#signup=rehabilitation"><img src="assets/photos/rehabilitation.webp" alt="Ankle exercise with a resistance band" width="900" height="1598"><h3>Rehabilitation</h3><p>Guided, careful movement</p></a></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="result" id="result">
+            <div class="result-pin">
+                <div class="result-copy">
+                    <h2>Leave with a number you can use</h2>
+                    <p>Technique, balance and reaction are scored separately, next to the fixes that came up most.</p>
+                    <p>If the camera can't see you well enough, you get no score for that part instead of a guess.</p>
                 </div>
-                <div class="card">
-                    <h4>🎯 Skill-Specific Guidance</h4>
-                    <p>Access technique tips, common mistakes, and safety warnings for each skill you practice.</p>
-                </div>
-                <div class="card">
-                    <h4>💪 Progressive Training</h4>
-                    <p>Suitable for beginners, intermediate, and advanced athletes with tailored skill difficulty levels.</p>
-                </div>
-                <div class="card">
-                    <h4>📈 Analytics Dashboard</h4>
-                    <p>View comprehensive session history, performance trends, and improvement insights.</p>
-                </div>
-                <div class="card">
-                    <h4>🚀 Accessible Anywhere</h4>
-                    <p>Train at home, gym, or anywhere with just your device camera - no special equipment needed.</p>
+                <div class="slab-scene">
+                    <canvas id="card3d" class="object3d" hidden></canvas>
+                    <div class="slab" id="slab" role="img" aria-label="Example session: boxing, jab. Overall 84, technique 94, balance 69. Most frequent fix: punch not fully extended.">
+                        <div class="face front" aria-hidden="true">
+                            <div class="slab-top"><span>Boxing</span><span>Example session</span></div>
+                            <div class="dots" data-dots="84"></div>
+                            <dl>
+                                <div><dt>Technique</dt><dd>94</dd><i style="--v:94"></i></div>
+                                <div><dt>Balance</dt><dd>69</dd><i style="--v:69"></i></div>
+                            </dl>
+                        </div>
+                        <div class="face back" aria-hidden="true">
+                            <div class="slab-top"><span>What to work on</span><span>Jab</span></div>
+                            <ul><li><b>19×</b> Punch not fully extended.</li><li><b>16×</b> Stance too narrow. Widen your feet.</li></ul>
+                        </div>
+                        <div class="face edge-l"></div><div class="face edge-r"></div><div class="face edge-t"></div><div class="face edge-b"></div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- How It Works -->
-        <section style="margin-top: 4rem;">
-            <h2 class="text-center mb-4">How It Works</h2>
-            <div class="grid grid-4">
-                <div class="text-center">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">1️⃣</div>
-                    <h4>Sign Up</h4>
-                    <p>Create your athlete profile and select your sport</p>
-                </div>
-                <div class="text-center">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">2️⃣</div>
-                    <h4>Choose Skill</h4>
-                    <p>Select the technique you want to practice</p>
-                </div>
-                <div class="text-center">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">3️⃣</div>
-                    <h4>Train Live</h4>
-                    <p>Camera analyzes your movements in real-time</p>
-                </div>
-                <div class="text-center">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">4️⃣</div>
-                    <h4>Improve</h4>
-                    <p>Get instant feedback and track your progress</p>
-                </div>
+        <section class="private" id="private">
+            <div class="private-pin">
+            <div class="wipe" id="wipe">
+                <img src="assets/photos/placement.webp" alt="Woman training at home in front of a phone on a tripod" width="900" height="1348" loading="lazy">
+                <canvas id="dotPhoto" aria-hidden="true"></canvas>
+                <span class="wipe-line" aria-hidden="true"></span>
+            </div>
+            <div class="private-copy">
+                <h2>We never see your video</h2>
+                <p>The camera picture is read inside your browser. What leaves it is the position of your joints, a set of numbers, so your form can be scored.</p>
+                <a class="button" href="pages/demo.html">Try it live</a>
+            </div>
             </div>
         </section>
 
-        <!-- Performance Metrics -->
-        <section style="margin-top: 4rem;">
-            <h2 class="text-center mb-4">Track Your Performance</h2>
-            <div class="stats-grid">
-                <div class="stat-card stat-card-primary">
-                    <span class="stat-value">0-100</span>
-                    <span class="stat-label">Technique Accuracy Score</span>
-                </div>
-                <div class="stat-card stat-card-secondary">
-                    <span class="stat-value">⚡</span>
-                    <span class="stat-label">Reaction Speed Analysis</span>
-                </div>
-                <div class="stat-card stat-card-accent">
-                    <span class="stat-value">🧍</span>
-                    <span class="stat-label">Balance & Stability</span>
-                </div>
-                <div class="stat-card stat-card-warning">
-                    <span class="stat-value">📈</span>
-                    <span class="stat-label">Overall Performance Rating</span>
-                </div>
+        <section class="coaches" id="coaches">
+            <div class="coaches-copy">
+                <h2>Coaching a team?</h2>
+                <p>See each connected athlete's sessions, scores and recurring faults, and leave notes on the session they belong to.</p>
+                <a class="button dark" href="pages/for-coaches.html">See the coach tools</a>
             </div>
+            <div class="emblem"><canvas id="logo3d" class="object3d" hidden></canvas><img src="assets/logo.svg" alt="" width="320" height="320" loading="lazy"></div>
         </section>
 
-        <!-- Call to Action -->
-        <section style="margin-top: 4rem; text-align: center; padding: 3rem; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); border-radius: 1rem; color: white;">
-            <h2>Ready to Elevate Your Game?</h2>
-            <p style="font-size: 1.25rem; margin: 1rem 0;">Join PocketCoach AI and start training with intelligent feedback today.</p>
-            <a href="pages/login.html" class="btn btn-large" style="background-color: white; color: var(--primary-color); margin-top: 1rem;">Get Started Free</a>
+        <section class="finale" id="finale">
+            <h2><span>Your</span> <span>move</span></h2>
+            <div class="finale-copy">
+                <p>The free plan includes 5 training sessions every 30 days.</p>
+                <div class="actions">
+                    <a class="button" href="pages/login.html#signup">Create an account</a>
+                    <a class="button glass" href="pages/demo.html">Try it live</a>
+                </div>
+            </div>
         </section>
     </main>
 
-    <!-- Footer -->
-    <footer style="background-color: var(--dark-bg); color: white; padding: 2rem 0; margin-top: 4rem; text-align: center;">
-        <div class="container">
-            <p>&copy; 2026 PocketCoach AI. All rights reserved.</p>
-            <p style="margin-top: 0.5rem; opacity: 0.8;">Empowering athletes with AI technology</p>
-        </div>
+    <footer>
+        <span>© 2026 PocketCoach AI</span>
+        <nav aria-label="Footer"><a href="pages/for-coaches.html">For coaches</a><a href="pages/demo.html">Live demo</a><a href="pages/login.html">Sign in</a></nav>
     </footer>
 
     <script src="js/config.js?v=1"></script>
-    <script>
-        const landingNav = document.querySelector('.navbar');
-        const updateLandingNav = () => landingNav.classList.toggle('scrolled', window.scrollY > 12);
-        window.addEventListener('scroll', updateLandingNav, { passive: true });
-        updateLandingNav();
-    </script>
-    <script src="js/app.js"></script>
+    <script type="module" src="js/landing.js?v=5"></script>
 </body>
 </html>

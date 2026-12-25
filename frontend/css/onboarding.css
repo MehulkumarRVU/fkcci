@@ -1,0 +1,82 @@
+/* Sign-in and sign-up: form on the left, the athlete on the right. */
+body.onboard { min-height: 100svh; overflow-x: clip; }
+.onboard-bar { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 1.1rem clamp(1.25rem, 4.5vw, 4.5rem); }
+.onboard-bar a { text-decoration: none; }
+.onboard-home { min-height: 44px; display: inline-flex; align-items: center; }
+.onboard-bar .navbar-brand { font-size: 1.2rem; font-weight: 600; letter-spacing: -.02em; color: var(--line); }
+#athlete { position: fixed; z-index: 0; inset: 0 0 0 46vw; width: 54vw; height: 100vh; touch-action: pan-y; }
+.onboard-main { position: relative; z-index: 2; width: min(100%, 50vw); min-width: 34rem; min-height: calc(100svh - 80px); padding: 1rem clamp(1.25rem, 4.5vw, 4.5rem) 3rem; display: flex; flex-direction: column; justify-content: center; }
+.onboard-main h1 { font-size: clamp(3rem, 5.4vw, 5.8rem); line-height: .88; margin-bottom: 1.25rem; }
+.onboard-main form { max-width: 34rem; }
+#loginForm, #signupForm { border: 0; box-shadow: none; background: none; }
+#signupFormElement .onboard-actions .btn { width: auto; }
+.cards label, .onboard-mode label { margin: 0 !important; }
+#loginForm form { max-width: 26rem; }
+.onboard-main .btn-primary { min-height: 52px; padding-inline: 1.9rem; }
+.onboard-main .form-input, .onboard-main .form-select { min-height: 52px; border-radius: .9rem; border-width: 1px; padding-inline: 1.1rem; font-size: 1.05rem; }
+.onboard-main .form-input:user-invalid { border-color: var(--danger-color); }
+.onboard-main .text-center { text-align: left; }
+.onboard-main small { color: var(--secondary-line); font-size: .9rem; }
+
+.onboard-progress { display: flex; align-items: center; gap: .9rem; margin-bottom: 1.4rem; color: var(--secondary-line); }
+.onboard-progress[hidden] { display: none; }
+.onboard-progress i { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(var(--signal) calc(var(--done, 0) * 1turn), rgba(184, 208, 222, .22) 0); -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px); mask: radial-gradient(circle, transparent 12px, #000 13px); }
+
+.onboard-steps .onboard-step { display: none; }
+.onboard-steps .onboard-step.current { display: block; }
+.onboard-steps .onboard-step.current > * { animation: step-in .7s cubic-bezier(.16, 1, .3, 1) backwards; }
+.onboard-steps .onboard-step.current > :nth-child(2) { animation-delay: 60ms; }
+.onboard-steps .onboard-step.current > :nth-child(n + 3) { animation-delay: 120ms; }
+@keyframes step-in { from { opacity: 0; filter: blur(14px); transform: translateX(36px); } }
+.onboard-actions { display: flex; gap: .75rem; margin: 1.75rem 0 1rem; }
+.onboard-actions [hidden] { display: none; }
+
+/* Choice cards that stand in for a select. */
+.cards { display: grid; gap: .75rem; border: 0; margin-bottom: 1.5rem; }
+.cards legend { margin-bottom: .6rem; font-weight: 500; font-size: 1.05rem; }
+.cards.photo { grid-template-columns: repeat(3, 1fr); }
+.cards.photo legend { position: absolute; clip-path: inset(50%); }
+.cards.role { grid-template-columns: 1fr 1fr; }
+.cards.pill { display: flex; flex-wrap: wrap; }
+.cards label { position: relative; cursor: pointer; color: var(--line); transition: background .25s, color .25s, box-shadow .25s; }
+.cards input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cards.pill label, .cards.role label { background: rgba(53, 75, 96, .42); box-shadow: inset 0 0 0 1px rgba(240, 245, 247, .18); }
+.cards.pill label { border-radius: 999px; padding: .75rem 1.5rem; font-weight: 500; }
+.cards.role label { border-radius: 1.3rem; padding: 1.5rem; min-height: 9.5rem; display: flex; flex-direction: column; justify-content: end; font-weight: 600; font-size: 1.25rem; }
+.cards.role small { font-weight: 400; color: inherit; }
+.cards.pill label:has(:checked), .cards.role label:has(:checked) { background: var(--line); color: var(--court); }
+.cards.photo label { height: clamp(6.5rem, 15.5vh, 10rem); border-radius: 1.1rem; overflow: hidden; display: flex; align-items: end; padding: .8rem; font: italic 700 1.4rem/1 "Barlow Condensed", sans-serif; text-transform: uppercase; box-shadow: 0 0 0 1px rgba(240, 245, 247, .16); }
+.cards.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transition: transform .8s cubic-bezier(.16, 1, .3, 1); }
+.cards.photo label::before { content: ""; position: absolute; z-index: 1; inset: 25% 0 0; background: linear-gradient(transparent, rgba(16, 24, 32, .9)); }
+.cards.photo span { position: relative; z-index: 2; }
+.cards.photo label:hover img { transform: scale(1.07); }
+.cards.photo label:has(:checked) { box-shadow: 0 0 0 3px var(--line); }
+.cards.photo label:has(:checked)::after { content: ""; position: absolute; z-index: 2; right: .6rem; top: .6rem; width: 26px; height: 26px; border-radius: 50%; background: var(--signal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101820' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.4-8.2'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.cards label:has(:focus-visible) { outline: 3px solid var(--signal); outline-offset: 3px; }
+.onboard-mode { border: 0; display: grid; gap: .6rem; }
+.onboard-mode label { display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .8rem 1.2rem; border-radius: 1rem; cursor: pointer; font-weight: 500; background: rgba(53, 75, 96, .42); box-shadow: inset 0 0 0 1px rgba(240, 245, 247, .18); }
+.onboard-mode label:has(:checked) { box-shadow: inset 0 0 0 2px var(--signal); }
+.onboard-mode input { width: 20px; height: 20px; accent-color: var(--signal); }
+#signupAdaptiveOptions { padding: 1.4rem; border: 1px solid var(--rule); border-radius: 1.2rem; }
+#signupAdaptiveOptions .form-label { margin-top: 1rem; }
+
+@media (max-width: 899px) {
+    #athlete { inset: 0 0 auto 0; width: 100%; height: 40svh; position: absolute; }
+    .onboard-main { width: 100%; min-width: 0; min-height: 0; justify-content: start; padding-top: calc(40svh - 92px); }
+    .onboard-main h1 { font-size: clamp(2.7rem, 13vw, 4.4rem); }
+    .onboard-main form { max-width: none; }
+    .cards.photo { grid-template-columns: 1fr 1fr; }
+    .cards.photo label { height: 7.2rem; }
+    .cards.role label { min-height: 8rem; padding: 1.1rem; }
+    .onboard-actions { position: sticky; bottom: 0; z-index: 3; margin-inline: -1.25rem; padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(16, 24, 32, .94) 35%); }
+    .onboard-actions .btn-outline { background: var(--court); }
+    #signupFormElement .onboard-actions .btn-primary { flex: 1; }
+    #signupFormElement { padding-bottom: 1rem; }
+}
+
+/* The athlete can be taken hold of: a hand over him, and nothing gets selected meanwhile. */
+.can-hold, .can-hold * { cursor: grab !important; }
+.holding, .holding * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+
+/* The heading of a new step receives focus for screen readers; it is not something to press. */
+.onboard-step h1:focus { outline: none; }

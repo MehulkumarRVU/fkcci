@@ -15,6 +15,8 @@ function repCounterCalcAngle(a, b, c) {
         (c.visibility !== undefined && c.visibility < 0.5)) {
         return null;
     }
+    // Two joints at the same point have no angle.
+    if ((a.x === b.x && a.y === b.y) || (c.x === b.x && c.y === b.y)) return null;
     const radians = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x);
     let angle = Math.abs(radians * 180.0 / Math.PI);
     if (angle > 180.0) angle = 360 - angle;
@@ -70,9 +72,9 @@ class RepCounter {
     getLabel() {
         switch (this.mode) {
             case 'squat':
-            case 'pushup': return '🔢 Reps';
-            case 'combo': return '🥊 Combos';
-            case 'jump': return '🏀 Jumps';
+            case 'pushup': return 'Reps';
+            case 'combo': return 'Combos';
+            case 'jump': return 'Jumps';
             default: return '';
         }
     }

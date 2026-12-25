@@ -4,16 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
 </head>
 <body>
     <!-- Navigation -->
     <nav class="navbar">
         <div class="container">
-            <a href="dashboard.html" class="navbar-brand">🎯 PocketCoach AI</a>
+            <a href="dashboard.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
             <ul class="navbar-nav">
                 <li><a href="dashboard.html">Dashboard</a></li>
                 <li id="adminLink" style="display: none;"><a href="admin.html">Coach Analytics</a></li>
@@ -28,7 +27,7 @@
     <div class="container" style="padding: 2rem;">
         <!-- Welcome Section -->
         <div class="card">
-            <h1>Welcome back, <span id="athleteName">Athlete</span>! 👋</h1>
+            <h1>Welcome back, <span id="athleteName">Athlete</span>!</h1>
             <p>Ready to improve your <strong id="athleteSport">sport</strong> skills?</p>
             <a href="session.html" class="btn btn-primary btn-large">Start New Training Session</a>
         </div>
@@ -37,7 +36,7 @@
         <div class="card" id="gamificationCard">
             <div class="flex justify-between align-center">
                 <div>
-                    <h3 style="margin: 0;">🔥 <span id="streakValue">0</span>-day streak</h3>
+                    <h3 style="margin: 0;"><span id="streakValue">0</span>-day streak</h3>
                     <p style="color: var(--text-secondary); margin: 0.25rem 0 0 0;">Longest: <span id="longestStreakValue">0</span> days</p>
                 </div>
             </div>
@@ -46,7 +45,7 @@
 
         <!-- Notes from your coach - only shown when a coach is assigned -->
         <div class="card hidden" id="coachNotesCard">
-            <h3 class="card-header">📝 Notes from Your Coach</h3>
+            <h3 class="card-header">Notes from Your Coach</h3>
             <div id="dashboardNotesThread" class="notes-thread">
                 <p style="color: var(--text-secondary);">Loading notes...</p>
             </div>
@@ -110,7 +109,7 @@
     </div>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=7"></script>
-    <script src="../js/dashboard.js?v=6"></script>
+    <script src="../js/auth-utils.js?v=8"></script>
+    <script src="../js/dashboard.js?v=8"></script>
 </body>
 </html>

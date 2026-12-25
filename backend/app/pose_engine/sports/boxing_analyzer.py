@@ -199,6 +199,9 @@ class BoxingAnalyzer(BaseAnalyzer):
         result["detailed"] = {"combination_count": combos}
         return result
 
+    def has_technique_checks(self, skill_name: str) -> bool:
+        return skill_name not in ("Slip & Roll", "Pivot Footwork", "Combination Drills")
+
     def get_supported_skills(self) -> List[str]:
         return [
             "Jab",

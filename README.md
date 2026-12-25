@@ -247,7 +247,9 @@ pocket-coach/
     ├── css/
     │   └── styles.css            # Global styles
     ├── js/
-    │   ├── app.js                # Main application logic
+    │   ├── landing.js            # Landing page: scroll scenes
+    │   ├── athlete3d.js          # 3D particle athlete (three.js, in vendor/)
+    │   ├── onboarding.js         # Sign-up, one step at a time
     │   ├── auth.js               # Authentication handling
     │   ├── session.js            # Live session management
     │   ├── pose-detection.js     # MediaPipe pose detection

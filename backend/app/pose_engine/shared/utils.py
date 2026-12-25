@@ -93,6 +93,9 @@ class PoseUtils:
         if not (PoseUtils.is_confident(a, threshold) and PoseUtils.is_confident(b, threshold)
                 and PoseUtils.is_confident(c, threshold)):
             return None
+        # Two joints at the same point have no angle (calculate_angle says 0).
+        if (a["x"], a["y"]) == (b["x"], b["y"]) or (c["x"], c["y"]) == (b["x"], b["y"]):
+            return None
         return PoseUtils.calculate_angle(a, b, c)
 
     @staticmethod

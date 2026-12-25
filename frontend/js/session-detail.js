@@ -22,13 +22,6 @@ function getSessionIdFromUrl() {
     return id ? parseInt(id, 10) : null;
 }
 
-function getSportIcon(sportType) {
-    if (sportType === 'table_tennis') return '🏓';
-    if (sportType === 'boxing') return '🥊';
-    if (sportType === 'badminton') return '🏸';
-    return '🏅';
-}
-
 function scoreOrNA(value) {
     return value === null || value === undefined ? 'N/A' : Math.round(value);
 }
@@ -83,7 +76,7 @@ function renderSession(session) {
     document.getElementById('sessionContent').classList.remove('hidden');
 
     document.getElementById('sessionTitle').textContent =
-        `${getSportIcon(session.sport_type)} ${session.skill_name || session.sport_type} - ${session.session_type.replace('_', ' ')}`;
+        `${session.skill_name || session.sport_type} - ${session.session_type.replace('_', ' ')}`;
     document.getElementById('sessionMeta').textContent =
         `${new Date(session.start_time).toLocaleString()} - ${session.duration_minutes} min - ${session.is_completed ? 'Completed' : 'In Progress'} (scoring ${session.scoring_version || 'v1'})`;
 

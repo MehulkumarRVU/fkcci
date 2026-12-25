@@ -11,15 +11,28 @@ const stopBtn = document.getElementById('stopBtn');
 const sportTypeSelect = document.getElementById('sportType');
 
 startBtn.addEventListener('click', async () => {
-    detector = new PoseDetector();
-    analyzer = new SportsAnalyzer(sportTypeSelect.value);
+    // One detector per click: a second one would open a camera nothing turns off.
+    startBtn.disabled = true;
+    setStatus('If your browser asks to use the camera, choose Allow.', 'alert-info');
+    let success = false;
+    let problem = '';
+    try {
+        detector = new PoseDetector();
+        analyzer = new SportsAnalyzer(sportTypeSelect.value);
 
-    await detector.initialize(
-        document.getElementById('webcam'),
-        document.getElementById('poseCanvas')
-    );
+        await detector.initialize(
+            document.getElementById('webcam'),
+            document.getElementById('poseCanvas')
+        );
 
-    const success = await detector.startCamera();
+        success = await detector.startCamera();
+        problem = detector.startProblem;
+    } catch (error) {
+        console.error('Demo could not start:', error);
+        problem = 'The pose tracker could not be loaded. Check your internet connection and reload the page.';
+    } finally {
+        startBtn.disabled = false;
+    }
 
     if (success) {
         startBtn.classList.add('hidden');
@@ -34,7 +47,7 @@ startBtn.addEventListener('click', async () => {
 
         setStatus('Camera active - detecting pose...', 'alert-success');
     } else {
-        setStatus('Unable to access camera. Check browser permissions and try again.', 'alert-error');
+        setStatus(problem || 'The camera was not started.', 'alert-error');
     }
 });
 

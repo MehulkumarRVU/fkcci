@@ -24,16 +24,12 @@ jobs:
 
       - name: Ensure SECRET_KEY
         shell: bash
+        env:
+          SAVED_KEY: ${{ secrets.SECRET_KEY }}
         run: |
-          if [ -n "${{ secrets.SECRET_KEY }}" ]; then
-            echo "SECRET_KEY=${{ secrets.SECRET_KEY }}" >> $GITHUB_ENV
-          else
-            python - <<'PY' > /tmp/ci_secret
-import secrets
-print(secrets.token_urlsafe(48))
-PY
-            echo "SECRET_KEY=$(cat /tmp/ci_secret)" >> $GITHUB_ENV
-          fi
+          key="${SAVED_KEY:-$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')}"
+          echo "::add-mask::$key"
+          echo "SECRET_KEY=$key" >> "$GITHUB_ENV"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -54,9 +50,6 @@ PY
           pip install -r backend/requirements.txt
           pip install -r backend/dev-requirements.txt
 
-      - name: Apply migrations
-        run: python backend/app/migrate.py
-
       - name: Start backend server (integration friendly script)
         run: |
           chmod +x backend/scripts/start_server_for_tests.sh
@@ -72,6 +65,8 @@ PY
 
       - name: Run tests
         env:
-          REDIS_URL: redis://localhost:6379/0
+          # Only for the Redis test. With REDIS_URL the whole app would keep one Redis connection
+          # across tests, while every test client runs in an event loop of its own.
+          TEST_REDIS_URL: redis://localhost:6379/0
         run: |
           python -m pytest -q
