@@ -224,7 +224,7 @@ async function startCamera() {
 
     const success = await poseDetector.startCamera();
     if (!success) {
-        setCameraStatus('Unable to start camera. Click Start Camera and allow browser permission.', true);
+        setCameraStatus(poseDetector.startProblem || 'The camera was not started.', true);
         document.getElementById('startCameraBtn').classList.remove('hidden');
         document.getElementById('stopCameraBtn').classList.add('hidden');
         return;

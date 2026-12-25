@@ -42,6 +42,36 @@ function choosePoseModelComplexity() {
     return isLowPowerDevice() ? POSE_MODEL_BY_NAME.lite : POSE_MODEL_BY_NAME.full;
 }
 
+// What to tell the user when the camera did not start.
+async function cameraProblem(error) {
+    const name = error && error.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+        if (/system/i.test(error.message || '')) {
+            return 'Your computer is blocking the camera for this browser. Allow the browser under Camera in the system privacy settings, restart it, and try again.';
+        }
+        let state = '';
+        try {
+            state = (await navigator.permissions.query({ name: 'camera' })).state;
+        } catch (unsupported) {
+            // Firefox and older Safari cannot say; the general answer below fits both cases.
+        }
+        if (state === 'prompt') {
+            return 'The camera was not allowed. Press Start Camera again and choose Allow.';
+        }
+        return 'The camera is blocked for this site. Click the icon to the left of the web address, set Camera to Allow, then reload the page.';
+    }
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+        return 'No camera was found. Connect one and try again.';
+    }
+    if (name === 'NotReadableError' || name === 'AbortError') {
+        return 'The camera is busy. Close other apps or tabs that use it and try again.';
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return 'The camera only works on a secure address: https, or localhost on this computer.';
+    }
+    return 'The camera could not be started. Reload the page and try again.';
+}
+
 class PoseDetector {
     constructor() {
         this.pose = null;
@@ -49,6 +79,7 @@ class PoseDetector {
         this.isRunning = false;
         this.starting = null;
         this.startId = 0;
+        this.startProblem = ''; // why the last start failed, in words for the user
         this.cancelStart = null;
         this.sent = null; // the frame the model is working on: its start and size
         this.onResultsCallback = null;
@@ -119,6 +150,7 @@ class PoseDetector {
 
     async openCamera(startId) {
         let stream = null;
+        this.startProblem = '';
         // stopCamera() was called while this start was waiting for permission or video.
         const cancelled = () => {
             if (startId === this.startId) return false;
@@ -191,7 +223,7 @@ class PoseDetector {
                 this.videoElement.srcObject = null;
             }
             console.error('Error starting camera:', error);
-            alert('Unable to access camera. Please ensure camera permissions are granted.');
+            this.startProblem = await cameraProblem(error);
             return false;
         }
     }
