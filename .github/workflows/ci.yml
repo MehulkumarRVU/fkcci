@@ -65,6 +65,8 @@ jobs:
 
       - name: Run tests
         env:
-          REDIS_URL: redis://localhost:6379/0
+          # Only for the Redis test. With REDIS_URL the whole app would keep one Redis connection
+          # across tests, while every test client runs in an event loop of its own.
+          TEST_REDIS_URL: redis://localhost:6379/0
         run: |
           python -m pytest -q
