@@ -1,7 +1,7 @@
 from typing import List, Optional
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -14,7 +14,7 @@ from ..adaptive_training import (
     is_exercise_supported,
 )
 from .auth import get_current_athlete
-from ..time_utils import utc_now
+from ..time_utils import as_utc, utc_now
 
 router = APIRouter(prefix="/api/sessions", tags=["Sessions"])
 
@@ -71,6 +71,33 @@ class SessionResponse(BaseModel):
     adaptive_reference: Optional[dict] = None
     created_at: datetime
 
+    @field_validator("duration_minutes", mode="before")
+    @classmethod
+    def _no_duration_is_zero(cls, value):
+        # Rows saved before updates refused a null duration.
+        return 0 if value is None else value
+
+    @field_validator("is_completed", mode="before")
+    @classmethod
+    def _no_completed_flag_is_false(cls, value):
+        return False if value is None else value
+
+def _measured_rating(db: Session, athlete_id: int) -> float:
+    """Average over the athlete's completed sessions that have a score."""
+    db.flush()
+    scores = [score for (score,) in db.query(SessionModel.performance_score).filter(
+        SessionModel.athlete_id == athlete_id,
+        SessionModel.is_completed == True,
+        SessionModel.performance_score.isnot(None),
+    )]
+    return sum(scores) / len(scores) if scores else 0.0
+
+
+def _recent_deleted_starts(athlete: Athlete) -> List[str]:
+    cutoff = utc_now() - timedelta(days=30)
+    return [s for s in athlete.deleted_session_starts or [] if as_utc(datetime.fromisoformat(s)) >= cutoff]
+
+
 # Routes
 @router.post("/", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
 def create_session(
@@ -110,7 +137,7 @@ def create_session(
             db.query(SessionModel)
             .filter(SessionModel.athlete_id == current_athlete.id, SessionModel.start_time >= thirty_days_ago)
             .count()
-        )
+        ) + len(_recent_deleted_starts(current_athlete))
         if recent_session_count >= FREE_TIER_SESSIONS_PER_30_DAYS:
             # 402 Payment Required, not 403 - the frontend's fetchWithAuth
             # treats any 403 as an expired/invalid session and force-logs
@@ -119,7 +146,7 @@ def create_session(
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail=(
-                    f"Free tier is limited to {FREE_TIER_SESSIONS_PER_30_DAYS} sessions per 30 days — "
+                    f"Free tier is limited to {FREE_TIER_SESSIONS_PER_30_DAYS} sessions per 30 days, deleted ones included — "
                     "upgrade to Pro for unlimited sessions."
                 ),
             )
@@ -203,7 +230,9 @@ def update_session(
     db: Session = Depends(get_db)
 ):
     """Update a session with performance data"""
-    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    # Locked (where the database supports it) so a second completion or a late
+    # analysis can't interleave with this one.
+    session = db.query(SessionModel).filter(SessionModel.id == session_id).with_for_update().first()
     
     if not session:
         raise HTTPException(
@@ -235,6 +264,11 @@ def update_session(
 
     # Update fields
     update_data = session_update.model_dump(exclude_unset=True)
+    # A null for these means "not sent": they always hold a value, and clearing
+    # is_completed would reopen a finished session.
+    for key in ("is_completed", "duration_minutes", "adaptive_mode"):
+        if update_data.get(key) is None:
+            update_data.pop(key, None)
     client_session_data = update_data.pop("session_data", None)
     for key, value in update_data.items():
         setattr(session, key, value)
@@ -257,17 +291,15 @@ def update_session(
 
     # If session is completed, update athlete stats
     if session_update.is_completed and not was_already_completed:
+        # Locked: two sessions completed at once must both be counted.
+        db.refresh(current_athlete, with_for_update=True)
         current_athlete.total_sessions += 1
         
-        # Update performance rating (weighted average)
-        if current_athlete.total_sessions == 1:
-            current_athlete.performance_rating = session.performance_score or 0
-        else:
-            current_athlete.performance_rating = (
-                (current_athlete.performance_rating * (current_athlete.total_sessions - 1) + 
-                 (session.performance_score or 0)) / current_athlete.total_sessions
-            )
-        
+        # Performance rating: average over the sessions that have a score. A
+        # session without one leaves the rating unchanged.
+        if session.performance_score is not None:
+            current_athlete.performance_rating = _measured_rating(db, current_athlete.id)
+
         current_athlete.updated_at = utc_now()
 
         # Gamification: streak + achievements update on the same
@@ -305,7 +337,18 @@ def delete_session(
             detail="Not authorized to delete this session"
         )
     
+    was_rated = session.is_completed and session.performance_score is not None
+    started = session.start_time
     db.delete(session)
+    # Locked: two deletions at once must both be remembered.
+    db.refresh(current_athlete, with_for_update=True)
+    if started is not None:
+        current_athlete.deleted_session_starts = [
+            *(current_athlete.deleted_session_starts or []), as_utc(started).isoformat()
+        ]
+    current_athlete.deleted_session_starts = _recent_deleted_starts(current_athlete)
+    if was_rated:
+        current_athlete.performance_rating = _measured_rating(db, current_athlete.id)
     db.commit()
     
     return None
@@ -332,7 +375,7 @@ def get_session_stats(
             "average_balance": 0
         }
     
-    total_minutes = sum(s.duration_minutes for s in sessions)
+    total_minutes = sum(s.duration_minutes or 0 for s in sessions)
     measured_performance = [s.performance_score for s in sessions if s.performance_score is not None]
     measured_technique = [s.technique_accuracy for s in sessions if s.technique_accuracy is not None]
     measured_balance = [s.balance_score for s in sessions if s.balance_score is not None]

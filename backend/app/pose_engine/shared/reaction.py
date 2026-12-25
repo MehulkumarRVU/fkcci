@@ -6,6 +6,7 @@ fabricating a number when there isn't a real signal to measure - this
 replaces the old frontend fabrication `reaction_score = avg_score * 0.9`
 (a fixed multiplier of an unrelated number, not an independent measurement).
 """
+import math
 from typing import List, Optional, Tuple
 
 READY_THRESHOLD = 85.0      # technique_accuracy at/above this = "ready" (good) state
@@ -36,7 +37,8 @@ def measure_state_transition_reaction(
             trigger_index = i
         elif state == "triggered" and score >= READY_THRESHOLD:
             gap = (timestamps[i] - timestamps[trigger_index]) if use_timestamps else (i - trigger_index)
-            gaps.append(gap)
+            if math.isfinite(gap) and gap >= 0:  # a broken clock measures nothing
+                gaps.append(gap)
             state = "ready"
 
     if not gaps:

@@ -1,6 +1,6 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -9,6 +9,7 @@ from ..models.skill import Skill
 from ..models.skill_reference_pose import SkillReferencePose
 from ..dependencies import require_role
 from ..seed_data import seed_default_skills_if_empty
+from .analysis import is_scorable
 from .auth import get_current_athlete
 
 router = APIRouter(prefix="/api/skills", tags=["Skills"])
@@ -39,6 +40,13 @@ class SkillResponse(BaseModel):
     difficulty_level: str
     primary_focus: Optional[str]
     is_active: bool
+
+    @computed_field
+    @property
+    def scorable(self) -> bool:
+        """False: the skill can be practised, but a session gets no score."""
+        return is_scorable(self.sport_type, self.name)
+
 
 # Routes
 @router.get("/", response_model=List[SkillResponse])

@@ -72,6 +72,9 @@ class BadmintonAnalyzer(BaseAnalyzer):
             "joint_angles": joint_angles,
         }
 
+    def has_technique_checks(self, skill_name: str) -> bool:
+        return skill_name not in ("Drop Shot", "Defensive Block")
+
     def get_supported_skills(self) -> List[str]:
         return [
             "Serve Technique",

@@ -9,7 +9,7 @@ have no joint_summary, so they're naturally excluded from the joint
 tendency ranking rather than needing a special case.
 """
 from collections import defaultdict
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 from sqlalchemy.orm import Session as DBSession
@@ -20,7 +20,14 @@ from ..pose_engine.shared.utils import PoseUtils
 _LANDMARK_NAMES = {index: name for name, index in PoseUtils.LANDMARKS.items()}
 
 
-def _trend_direction(scores: List[float]) -> str:
+def _measured(scores: List[Optional[float]]) -> List[float]:
+    """A completed session can have no score (not measured): leave it out of
+    averages and trends rather than counting it as 0."""
+    return [score for score in scores if score is not None]
+
+
+def _trend_direction(scores: List[Optional[float]]) -> str:
+    scores = _measured(scores)
     if len(scores) < 2:
         return "insufficient_data"
     x = np.arange(len(scores))
@@ -67,7 +74,7 @@ def get_athlete_twin(athlete_id: int, db: DBSession) -> Dict[str, Any]:
     per_sport_summary = {
         sport: {
             "session_count": len(scores),
-            "avg_score": round(sum(scores) / len(scores), 2),
+            "avg_score": round(float(np.mean(_measured(scores))), 2) if _measured(scores) else None,
             "trend_direction": _trend_direction(scores),
         }
         for sport, scores in per_sport_scores.items()

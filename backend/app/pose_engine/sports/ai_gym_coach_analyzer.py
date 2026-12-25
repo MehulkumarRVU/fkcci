@@ -87,17 +87,21 @@ class AIGymCoachAnalyzer(BaseAnalyzer):
                 s = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_SHOULDER"])
                 e = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_ELBOW"])
                 w = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_WRIST"])
-                angles.append(PoseUtils.calculate_angle(s, e, w))
+                angles.append(PoseUtils.calculate_angle_safe(s, e, w))
             else:
                 h = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_HIP"])
                 k = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_KNEE"])
                 a = PoseUtils.get_landmark(frame, PoseUtils.LANDMARKS["LEFT_ANKLE"])
-                angles.append(PoseUtils.calculate_angle(h, k, a))
+                angles.append(PoseUtils.calculate_angle_safe(h, k, a))
 
         down_threshold, up_threshold = (100, 150) if ("push" in skill_lower) else (140, 160)
         reps = 0
         in_down = False
         for a in angles:
+            # A hidden joint says nothing about the movement (it used to read as
+            # 0 degrees = fully bent, adding a rep nobody did).
+            if a is None:
+                continue
             if a < down_threshold and not in_down:
                 in_down = True
             if a >= up_threshold and in_down:
@@ -106,6 +110,9 @@ class AIGymCoachAnalyzer(BaseAnalyzer):
 
         result["detailed"] = {"estimated_reps": reps}
         return result
+
+    def has_technique_checks(self, skill_name: str) -> bool:
+        return skill_name != "Rep Counting"
 
     def get_supported_skills(self) -> List[str]:
         return ["Squat Form", "Push-Up Form", "Rep Counting"]

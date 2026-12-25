@@ -80,22 +80,29 @@ def smooth_landmarks(pose_sequence: List[List[Dict[str, float]]], alpha: float =
     return smoothed
 
 
-def smooth_series(values: List[float]) -> List[float]:
-    """Reject statistical outliers, then apply an EMA over a score sequence."""
+def inlier_indices(values: List[float]) -> List[int]:
+    """Positions of the values smooth_series keeps, so timestamps can be
+    filtered the same way and stay paired with the smoothed scores."""
+    everything = list(range(len(values)))
     if len(values) < 3:
-        return list(values)
+        return everything
 
     mean = sum(values) / len(values)
     variance = sum((v - mean) ** 2 for v in values) / len(values)
     std = variance ** 0.5
 
     if std > 0:
-        cleaned = [v for v in values if abs(v - mean) <= OUTLIER_STD_MULTIPLIER * std]
-        if not cleaned:
-            cleaned = values
-    else:
-        cleaned = values
+        kept = [i for i, v in enumerate(values) if abs(v - mean) <= OUTLIER_STD_MULTIPLIER * std]
+        return kept or everything
+    return everything
 
+
+def smooth_series(values: List[float]) -> List[float]:
+    """Reject statistical outliers, then apply an EMA over a score sequence."""
+    if len(values) < 3:
+        return list(values)
+
+    cleaned = [values[i] for i in inlier_indices(values)]
     smoothed = []
     ema = cleaned[0]
     for v in cleaned:
