@@ -127,8 +127,6 @@ if (loginFormElement) {
             formData.append('username', username);
             formData.append('password', password);
 
-            console.log('auth.js login payload:', formData.toString());
-
             const response = await fetch(`${API_URL}/api/auth/login`, {
                 method: 'POST',
                 headers: {
@@ -138,7 +136,6 @@ if (loginFormElement) {
             });
 
             const responseText = await response.text();
-            console.log('auth.js login response status:', response.status, 'body:', responseText);
 
             if (!response.ok) {
                 let errorMessage = 'Login failed';
@@ -196,17 +193,6 @@ if (signupFormElement) {
 
         try {
             let response;
-            console.log('auth.js signup payload:', {
-                accountType,
-                email,
-                username,
-                sportType: document.getElementById('sportType').value,
-                skillLevel: document.getElementById('skillLevel').value,
-                dominantHand: document.getElementById('dominantHand').value,
-                height: document.getElementById('height').value,
-                weight: document.getElementById('weight').value,
-            });
-
             if (accountType === 'coach') {
                 // Coach signup
                 response = await fetch(`${API_URL}/api/auth/signup-coach`, {

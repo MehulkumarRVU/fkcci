@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live Training Session - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
     <script src="../js/config.js?v=1"></script>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
@@ -15,7 +14,7 @@
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="dashboard.html" class="navbar-brand">🎯 PocketCoach AI</a>
+            <a href="dashboard.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
             <ul class="navbar-nav">
                 <li><a href="dashboard.html">Dashboard</a></li>
                 <li><a href="session.html">Start Session</a></li>
@@ -40,7 +39,7 @@
                         <p id="sessionModeMessage" style="color: var(--text-secondary); margin: 0.4rem 0 0 0; font-size: 0.95rem;"></p>
                     </div>
                     <div class="flex gap-2">
-                        <button id="pauseBtn" class="btn btn-secondary">⏸️ Pause</button>
+                        <button id="pauseBtn" class="btn btn-secondary">Pause</button>
                         <button id="endSessionBtn" class="btn btn-danger">End Session</button>
                     </div>
                 </div>
@@ -53,7 +52,7 @@
                         <canvas id="poseCanvas" class="video-canvas"></canvas>
                         <div id="skeleton3dContainer" style="display:none; width:100%; height:100%;"></div>
                         <div id="pausedBadge" class="hidden" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); color: #fff; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.1em; z-index: 5;">
-                            ⏸️ PAUSED
+                            PAUSED
                         </div>
                     </div>
 
@@ -69,17 +68,17 @@
                         </div>
                         <div class="flex justify-center align-center mt-2">
                             <button id="toggle3dBtn" class="btn btn-secondary" style="width: 100%;">
-                                🧍 Show Digital Twin (3D Skeleton)
+                                Show Digital Twin (3D Skeleton)
                             </button>
                         </div>
                         <div class="flex justify-center align-center mt-2">
                             <button id="toggleIsolateBtn" class="btn btn-secondary" style="width: 100%;">
-                                🫥 Isolate Subject (Hide Background)
+                                Isolate Subject (Hide Background)
                             </button>
                         </div>
                         <div class="flex justify-center align-center mt-2">
                             <button id="toggleAudioBtn" class="btn btn-secondary" style="width: 100%;">
-                                🔊 Audio Coaching: Off
+                                Audio Coaching: Off
                             </button>
                         </div>
                     </div>
@@ -91,7 +90,7 @@
                     <div class="card mt-3 hidden text-center" id="liveCountCard">
                         <span id="liveCountLabel" style="font-weight: 500; color: var(--text-secondary);">Count</span>
                         <div style="font-size: 2rem; font-weight: bold;" id="liveCountValue">0</div>
-                        <p id="goalReachedBanner" class="hidden" style="margin: 0.5rem 0 0 0; color: var(--success-color); font-weight: 600;">🎉 Goal reached!</p>
+                        <p id="goalReachedBanner" class="hidden" style="margin: 0.5rem 0 0 0; color: var(--success-color); font-weight: 600;">Goal reached!</p>
                     </div>
 
                     <div class="card mt-3">
@@ -143,7 +142,7 @@
 
         <div id="sessionSummary" class="session-summary-overlay hidden">
             <div class="card" style="max-width: 600px; width: 90%;">
-                <h2 class="card-header">Session Complete! 🎉</h2>
+                <h2 class="card-header">Session Complete!</h2>
                 <div class="card-body">
                     <div class="score-display excellent" id="summaryScore">0</div>
                     <h4 class="text-center mb-3">Overall Performance</h4>
@@ -208,12 +207,12 @@
         });
     </script>
     <script src="../js/pose-thresholds.js?v=5"></script>
-    <script src="../js/pose-detection.js?v=6"></script>
+    <script src="../js/pose-detection.js?v=8"></script>
     <script src="../js/pose-aspect.js?v=2"></script>
-    <script src="../js/sports-analyzer.js?v=5"></script>
-    <script src="../js/skeleton-3d.js?v=4"></script>
-    <script src="../js/rep-counter.js?v=5"></script>
-    <script src="../js/auth-utils.js?v=7"></script>
-    <script src="../js/session-live.js?v=7"></script>
+    <script src="../js/sports-analyzer.js?v=7"></script>
+    <script src="../js/skeleton-3d.js?v=5"></script>
+    <script src="../js/rep-counter.js?v=7"></script>
+    <script src="../js/auth-utils.js?v=8"></script>
+    <script src="../js/session-live.js?v=10"></script>
 </body>
 </html>

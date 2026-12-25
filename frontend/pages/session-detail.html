@@ -4,15 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Session Detail - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
-            <a href="dashboard.html" class="navbar-brand">🎯 PocketCoach AI</a>
+            <a href="dashboard.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
             <ul class="navbar-nav">
                 <li><a href="dashboard.html">Dashboard</a></li>
                 <li id="adminLink" style="display: none;"><a href="admin.html">Coach Analytics</a></li>
@@ -43,7 +42,7 @@
                         <h2 id="sessionTitle" style="margin: 0;">Session</h2>
                         <p style="color: var(--text-secondary); margin: 0.25rem 0 0 0;" id="sessionMeta">-</p>
                     </div>
-                    <button id="downloadSessionPdfBtn" class="btn btn-outline btn-small">📄 Download PDF</button>
+                    <button id="downloadSessionPdfBtn" class="btn btn-outline btn-small">Download PDF</button>
                 </div>
             </div>
 
@@ -69,7 +68,7 @@
 
             <!-- Joint deviation breakdown -->
             <div class="card mt-3" id="jointBreakdownCard">
-                <h3 class="card-header">🦴 Joint Deviation Breakdown</h3>
+                <h3 class="card-header">Joint Deviation Breakdown</h3>
                 <div id="jointBreakdownContent">
                     <p style="color: var(--text-secondary);">No per-joint data available for this session.</p>
                 </div>
@@ -77,13 +76,13 @@
 
             <!-- Analysis details -->
             <div class="card mt-3" id="analysisDetailsCard">
-                <h3 class="card-header">🔍 Analysis Details</h3>
+                <h3 class="card-header">Analysis Details</h3>
                 <div id="analysisDetailsContent"></div>
             </div>
 
             <!-- Notes scoped to this session -->
             <div class="card mt-3" id="sessionNotesCard">
-                <h3 class="card-header">📝 Notes</h3>
+                <h3 class="card-header">Notes</h3>
                 <div id="sessionNotesThread" class="notes-thread">
                     <p style="color: var(--text-secondary);">Loading notes...</p>
                 </div>
@@ -97,7 +96,7 @@
     </div>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=7"></script>
-    <script src="../js/session-detail.js?v=5"></script>
+    <script src="../js/auth-utils.js?v=8"></script>
+    <script src="../js/session-detail.js?v=6"></script>
 </body>
 </html>

@@ -4,16 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile - PocketCoach AI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="icon" href="../assets/icon.png" type="image/png">
+    <meta name="theme-color" content="#101820">
+    <link rel="stylesheet" href="../css/styles.css?v=10">
 </head>
 <body>
     <!-- Navigation -->
     <nav class="navbar">
         <div class="container">
-            <a href="dashboard.html" class="navbar-brand">🎯 PocketCoach AI</a>
+            <a href="dashboard.html" class="navbar-brand"><img src="../assets/logo.svg" alt="" width="44" height="44"><span class="brand-name">PocketCoach</span> <span class="brand-by">by TrinariX</span></a>
             <ul class="navbar-nav">
                 <li><a href="dashboard.html">Dashboard</a></li>
                 <li><a href="session.html">Start Session</a></li>
@@ -83,7 +82,7 @@
 
         <!-- Coach Connection (athletes only) -->
         <div class="card mt-4 hidden" id="coachConnectionCard">
-            <h3 class="card-header">🧑‍🏫 Coach Connection</h3>
+            <h3 class="card-header">Coach Connection</h3>
             <div class="card-body">
                 <div id="coachConnUnconnected">
                     <p style="color: var(--text-secondary);">You don't have a coach yet. Search for one or join with an invite code.</p>
@@ -221,7 +220,7 @@
         <div class="card mt-4">
             <div class="flex justify-between align-center card-header" style="border-bottom: none; margin-bottom: 0;">
                 <span>Training Statistics</span>
-                <button id="downloadProgressPdfBtn" class="btn btn-outline btn-small">📄 Download PDF</button>
+                <button id="downloadProgressPdfBtn" class="btn btn-outline btn-small">Download PDF</button>
             </div>
             <div class="stats-grid">
                 <div class="stat-card stat-card-primary">
@@ -238,7 +237,7 @@
         <!-- Digital Twin: score-over-time trend + recurring tendencies,
              aggregated across session history by the backend profile-twin service. -->
         <div class="card mt-4">
-            <h3 class="card-header">🧬 Your Digital Twin</h3>
+            <h3 class="card-header">Your Digital Twin</h3>
             <div class="card-body">
                 <div id="twinEmptyState" style="color: var(--text-secondary);">
                     Complete a few training sessions to build your digital twin profile.
@@ -265,7 +264,7 @@
     </div>
 
     <script src="../js/config.js?v=1"></script>
-    <script src="../js/auth-utils.js?v=7"></script>
+    <script src="../js/auth-utils.js?v=8"></script>
     <script>
         // Show admin link for coaches
         document.addEventListener('DOMContentLoaded', function() {
@@ -292,6 +291,6 @@
             }
         });
     </script>
-    <script src="../js/profile.js?v=6"></script>
+    <script src="../js/profile.js?v=8"></script>
 </body>
 </html>

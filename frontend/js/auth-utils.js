@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!input) return;
             const showing = input.type === 'text';
             input.type = showing ? 'password' : 'text';
-            btn.textContent = showing ? '👁️' : '🙈';
+            btn.textContent = showing ? 'Show' : 'Hide';
             btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
         });
     });

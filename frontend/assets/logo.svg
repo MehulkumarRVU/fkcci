@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90" role="img" aria-label="PocketCoach">
+<!-- The original mark (volleyball, shuttlecock, table tennis, baseball, football), redrawn in the site's palette. -->
+<defs>
+<mask id="cut"><path fill="#fff" d="M0 0h90v90H0z"/><circle cx="45" cy="45" r="18.6"/></mask>
+<clipPath id="foot"><circle cx="45" cy="45" r="12.6"/></clipPath>
+<clipPath id="volley"><circle cx="21.5" cy="21" r="9.4"/></clipPath>
+<clipPath id="base"><circle cx="68.5" cy="69" r="9.6"/></clipPath>
+</defs>
+<g mask="url(#cut)">
+<path fill="#2B6482" d="M20 3h21.500v38.500H3V20A17 17 0 0 1 20 3z"/>
+<path fill="#4987A4" d="M48.5 3H87v21.500a17 17 0 0 1-17 17H48.500z"/>
+<path fill="#354B60" d="M3 48.500h38.500V87H20A17 17 0 0 1 3 70z"/>
+<path fill="#2B6482" d="M48.5 48.500H70a17 17 0 0 1 17 17V87H48.500z"/>
+</g>
+<g fill="none" stroke="#B8D0DE" stroke-width="1.3" stroke-linecap="round">
+<path d="M7.5 18.500A15 15 0 0 1 18.5 7.500M72.5 7.500A17 17 0 0 1 82.5 17.500M7.5 71.500A15 15 0 0 0 18.5 82.500M82.5 71.500A17 17 0 0 1 71.5 82.5"/>
+</g>
+<circle cx="21.5" cy="21" r="9.4" fill="#F0F5F7"/>
+<g clip-path="url(#volley)" fill="none" stroke="#1A435A" stroke-width="1.150"><path transform="translate(21.5 21) rotate(0)" d="M0 0C0 -4 3 -7.5 8 -8.2M-2.9 .9C-4 -4 -1.5 -8 3 -10M-5.3 2.2C-7 -2 -6 -6.5 -3 -10"/><path transform="translate(21.5 21) rotate(120)" d="M0 0C0 -4 3 -7.5 8 -8.2M-2.9 .9C-4 -4 -1.5 -8 3 -10M-5.3 2.2C-7 -2 -6 -6.5 -3 -10"/><path transform="translate(21.5 21) rotate(240)" d="M0 0C0 -4 3 -7.5 8 -8.2M-2.9 .9C-4 -4 -1.5 -8 3 -10M-5.3 2.2C-7 -2 -6 -6.5 -3 -10"/></g>
+<g transform="translate(68 22) rotate(14)" fill="#F0F5F7"><path d="M0 3L-7.7 -6.2Q-6.2 -9.4 -4.7 -6.2Z"/><path d="M0 3L-4.6 -7.2Q-3.1 -10.4 -1.6 -7.2Z"/><path d="M0 3L-1.5 -7.6Q0.0 -10.8 1.5 -7.6Z"/><path d="M0 3L1.6 -7.2Q3.1 -10.4 4.6 -7.2Z"/><path d="M0 3L4.7 -6.2Q6.2 -9.4 7.7 -6.2Z"/><path d="M-4.2 0L4.2 0L3.2 5L-3.2 5Z" fill="#B8D0DE"/><path d="M-3.4 5.300h6.800v1.500a3.4 3.4 0 0 1-6.8 0z"/></g>
+<g fill="#F0F5F7"><circle cx="24" cy="55.5" r="2.1"/><g transform="rotate(38 23 69)"><circle cx="23" cy="65.5" r="7.3"/><path d="M19.2 72.600h7.600l-2.2 3v6.600a1.6 1.6 0 0 1-3.2 0v-6.600z"/><path d="M17.5 71.200h11" stroke="#354B60" stroke-width="1.1"/></g></g>
+<circle cx="68.5" cy="69" r="9.6" fill="#F0F5F7"/>
+<g clip-path="url(#base)" fill="none" stroke="#4987A4" stroke-width="1.2"><path d="M59 63C64 65 70 71 71.5 79"/><path stroke-dasharray="1 1.3" stroke-width="3.4" d="M59 63C64 65 70 71 71.5 79"/><path d="M70 59C70.5 63 74 67 79 68"/><path stroke-dasharray="1 1.3" stroke-width="3.4" d="M70 59C70.5 63 74 67 79 68"/></g>
+<circle cx="45" cy="45" r="12.6" fill="#FFFFFF"/>
+<g clip-path="url(#foot)"><path fill="#101820" d="M45.00 40.30L49.47 43.55L47.76 48.80L42.24 48.80L40.53 43.55ZM45.00 36.30L48.69 34.85L48.62 31.48L41.38 31.48L41.31 34.85ZM53.27 42.31L55.79 45.38L58.98 44.27L56.74 37.38L53.51 38.35ZM50.11 52.04L47.98 55.38L50.02 58.07L55.88 53.81L53.95 51.04ZM39.89 52.04L36.05 51.04L34.12 53.81L39.98 58.07L42.02 55.38ZM36.73 42.31L36.49 38.35L33.26 37.38L31.02 44.27L34.21 45.38Z"/><path fill="none" stroke="#101820" stroke-width=".9" d="M45.00 40.30L45.00 36.30M48.69 34.85L53.51 38.35M49.47 43.55L53.27 42.31M55.79 45.38L53.95 51.04M47.76 48.80L50.11 52.04M47.98 55.38L42.02 55.38M42.24 48.80L39.89 52.04M36.05 51.04L34.21 45.38M40.53 43.55L36.73 42.31M36.49 38.35L41.31 34.85"/></g>
+</svg>

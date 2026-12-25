@@ -11,15 +11,22 @@ const stopBtn = document.getElementById('stopBtn');
 const sportTypeSelect = document.getElementById('sportType');
 
 startBtn.addEventListener('click', async () => {
-    detector = new PoseDetector();
-    analyzer = new SportsAnalyzer(sportTypeSelect.value);
+    // One detector per click: a second one would open a camera nothing turns off.
+    startBtn.disabled = true;
+    let success = false;
+    try {
+        detector = new PoseDetector();
+        analyzer = new SportsAnalyzer(sportTypeSelect.value);
 
-    await detector.initialize(
-        document.getElementById('webcam'),
-        document.getElementById('poseCanvas')
-    );
+        await detector.initialize(
+            document.getElementById('webcam'),
+            document.getElementById('poseCanvas')
+        );
 
-    const success = await detector.startCamera();
+        success = await detector.startCamera();
+    } finally {
+        startBtn.disabled = false;
+    }
 
     if (success) {
         startBtn.classList.add('hidden');

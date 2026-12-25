@@ -224,7 +224,7 @@ function displayAthletes(athletes) {
     if (!athletes || athletes.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
-                <p>📊 No athletes assigned to you yet.</p>
+                <p>No athletes assigned to you yet.</p>
                 <p style="font-size: 13px; margin-top: 10px;">Athletes will appear here once they're assigned to your account.</p>
             </div>
         `;
@@ -293,7 +293,7 @@ function displayTopPerformers(topPerformers) {
     if (!topPerformers || topPerformers.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
-                <p>📈 No performance data yet.</p>
+                <p>No performance data yet.</p>
             </div>
         `;
         return;
@@ -375,8 +375,8 @@ function displayAthleteDetails(report) {
         <!-- Profile Section -->
         <div class="detail-section">
             <div class="flex justify-between align-center detail-section-header">
-                <h3 style="margin: 0; border: none; padding: 0;">👤 Athlete Profile</h3>
-                <button type="button" id="downloadCoachPdfBtn" class="btn btn-outline btn-small">📄 Download PDF</button>
+                <h3 style="margin: 0; border: none; padding: 0;">Athlete Profile</h3>
+                <button type="button" id="downloadCoachPdfBtn" class="btn btn-outline btn-small">Download PDF</button>
             </div>
             <div class="stats-grid" style="margin-top: 15px;">
                 <div class="stat-box">
@@ -400,7 +400,7 @@ function displayAthleteDetails(report) {
 
         <!-- Monthly Performance Section -->
         <div class="detail-section">
-            <h3>📊 This Month's Performance (Past 30 Days)</h3>
+            <h3>This Month's Performance (Past 30 Days)</h3>
             <div class="stats-grid">
                 <div class="stat-box">
                     <label>Total Sessions</label>
@@ -442,7 +442,7 @@ function displayAthleteDetails(report) {
 
         <!-- Recent Sessions Section -->
         <div class="detail-section">
-            <h3>📋 Recent Sessions</h3>
+            <h3>Recent Sessions</h3>
             ${report.recent_sessions.length > 0 ? `
                 <div class="table-scroll">
                 <table class="sessions-table">
@@ -489,7 +489,7 @@ function displayAthleteDetails(report) {
 
         <!-- Feedback Section -->
         <div class="detail-section">
-            <h3>💡 Coaching Feedback</h3>
+            <h3>Coaching Feedback</h3>
             <div class="coaching-feedback">
                 ${generateCoachingFeedback(stats)}
             </div>
@@ -497,7 +497,7 @@ function displayAthleteDetails(report) {
 
         <!-- Coach Notes Section -->
         <div class="detail-section">
-            <h3>📝 Coach Notes</h3>
+            <h3>Coach Notes</h3>
             <div id="notesThread" class="notes-thread">
                 <p style="color: var(--text-secondary);">Loading notes...</p>
             </div>
@@ -641,9 +641,9 @@ function closeModal() {
  */
 function getScoreColor(score) {
     if (score === null || score === undefined) return 'var(--text-secondary)';
-    if (score >= 80) return '#28a745';
-    if (score >= 60) return '#ffc107';
-    return '#dc3545';
+    if (score >= 80) return '#5ED3A8';
+    if (score >= 60) return '#F2C063';
+    return '#F07A66';
 }
 
 /**

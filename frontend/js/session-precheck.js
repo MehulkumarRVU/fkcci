@@ -49,8 +49,8 @@ async function initPrecheck() {
             const enabled = !poseDetector.isolateSubject;
             poseDetector.setIsolateSubject(enabled);
             toggleIsolateBtn.textContent = enabled
-                ? '🫥 Isolate Subject: On'
-                : '🫥 Isolate Subject (Hide Background)';
+                ? 'Isolate Subject: On'
+                : 'Isolate Subject (Hide Background)';
         });
     }
 

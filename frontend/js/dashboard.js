@@ -199,7 +199,7 @@ async function loadRecentSessions() {
             <a href="session-detail.html?id=${session.id}" class="card" style="display: block; color: inherit; text-decoration: none; cursor: pointer;">
                 <div class="flex justify-between align-center">
                     <div>
-                        <h4>${getSportIcon(session.sport_type)} ${session.session_type.replace('_', ' ').toUpperCase()}</h4>
+                        <h4>${session.session_type.replace('_', ' ').toUpperCase()}</h4>
                         <p style="color: var(--text-secondary);">${new Date(session.start_time).toLocaleDateString()} - ${session.duration_minutes} min</p>
                     </div>
                     <div class="text-right">
@@ -243,6 +243,7 @@ async function loadAvailableSkills(sportType) {
                 <p style="color: var(--text-secondary); font-size: 0.875rem;">${skill.description || 'No description'}</p>
                 <div class="mt-2">
                     <span class="badge badge-accent">${skill.difficulty_level}</span>
+                    ${skill.scorable === false ? '<span class="badge badge-accent" style="margin-left: 0.5rem;">Practice only, no score</span>' : ''}
                     ${skill.primary_focus ? `<span class="badge badge-accent" style="margin-left: 0.5rem;">${skill.primary_focus}</span>` : ''}
                 </div>
             </div>
@@ -267,17 +268,10 @@ function getScoreClass(score) {
 }
 
 function getSportDisplay(sportType) {
-    if (sportType === 'table_tennis') return '🏓 Table Tennis';
-    if (sportType === 'boxing') return '🥊 Boxing';
-    if (sportType === 'badminton') return '🏸 Badminton';
+    if (sportType === 'table_tennis') return 'Table Tennis';
+    if (sportType === 'boxing') return 'Boxing';
+    if (sportType === 'badminton') return 'Badminton';
     return sportType;
-}
-
-function getSportIcon(sportType) {
-    if (sportType === 'table_tennis') return '🏓';
-    if (sportType === 'boxing') return '🥊';
-    if (sportType === 'badminton') return '🏸';
-    return '🏅';
 }
 
 // Load dashboard on page load

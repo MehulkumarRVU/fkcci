@@ -128,7 +128,7 @@ async function init() {
             'hidden',
             document.querySelector('input[name="trainingMode"]:checked').value !== 'adaptive'
         );
-        modeInputs.forEach(input => input.addEventListener('change', setVisibility));
+        modeInputs.forEach(input => input.addEventListener('change', () => { setVisibility(); updateSkillNote(); }));
         try {
             const response = await fetch(`${API_URL}/api/adaptive/catalog?category=${encodeURIComponent(athlete.sport_type)}`);
             if (!response.ok) throw new Error('Unable to load adaptive exercises');
@@ -205,10 +205,12 @@ async function loadSkills() {
         skills.forEach(skill => {
             const option = document.createElement('option');
             option.value = skill.id;
-            option.textContent = `${skill.name} (${skill.difficulty_level})`;
             option.dataset.skill = JSON.stringify(skill);
+            option.textContent = skillLabel(skill);
             skillSelect.appendChild(option);
         });
+        skillSelect.addEventListener('change', updateSkillNote);
+        updateSkillNote();
 
         if (skills.length === 0) {
             skillSelect.innerHTML = '<option value="">No skills available</option>';
@@ -220,6 +222,22 @@ async function loadSkills() {
         skillSelect.innerHTML = '<option value="">Unable to load skills</option>';
         alert('Failed to load skills. Ensure backend is running on port 8080.');
     }
+}
+
+function skillLabel(skill) {
+    return `${skill.name} (${skill.difficulty_level})${skill.scorable === false ? ' - practice only' : ''}`;
+}
+
+// Said before the session starts, so nobody waits for a score that can't come.
+// Adaptive exercises have their own scoring rules, whatever the skill is.
+function updateSkillNote() {
+    const select = document.getElementById('skillSelect');
+    const chosen = select.options[select.selectedIndex];
+    const skill = chosen && chosen.dataset.skill ? JSON.parse(chosen.dataset.skill) : null;
+    const adaptive = document.querySelector('input[name="trainingMode"]:checked')?.value === 'adaptive';
+    document.getElementById('skillNote').textContent = skill && skill.scorable === false && !adaptive
+        ? 'Practice only: this skill has no scoring rules yet, so the session is saved without a score.'
+        : '';
 }
 
 async function refreshAthleteFromServer() {

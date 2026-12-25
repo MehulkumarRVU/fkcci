@@ -47,6 +47,10 @@ class PoseDetector {
         this.pose = null;
         this.camera = null;
         this.isRunning = false;
+        this.starting = null;
+        this.startId = 0;
+        this.cancelStart = null;
+        this.sent = null; // the frame the model is working on: its start and size
         this.onResultsCallback = null;
         this.videoElement = null;
         this.canvasElement = null;
@@ -100,10 +104,28 @@ class PoseDetector {
         console.log('Pose detector initialized');
     }
 
-    async startCamera() {
-        if (this.isRunning) return;
+    // Resolves to true once the camera runs. A second call while it is starting
+    // shares the first one's result instead of opening a second stream.
+    startCamera() {
+        if (this.isRunning) return Promise.resolve(true);
+        if (!this.starting) {
+            const starting = this.openCamera(++this.startId).finally(() => {
+                if (this.starting === starting) this.starting = null;
+            });
+            this.starting = starting;
+        }
+        return this.starting;
+    }
 
+    async openCamera(startId) {
         let stream = null;
+        // stopCamera() was called while this start was waiting for permission or video.
+        const cancelled = () => {
+            if (startId === this.startId) return false;
+            stream.getTracks().forEach(track => track.stop());
+            if (this.videoElement.srcObject === stream) this.videoElement.srcObject = null;
+            return true;
+        };
         try {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 throw new Error('Camera access needs a secure (https) page in a modern browser.');
@@ -128,18 +150,20 @@ class PoseDetector {
                 stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
             }
 
+            if (cancelled()) return false;
             this.videoElement.srcObject = stream;
             this.videoElement.muted = true;
             this.videoElement.setAttribute('playsinline', 'true');
             this.videoElement.setAttribute('autoplay', 'true');
             
             await new Promise((resolve) => {
-                this.videoElement.onloadedmetadata = () => {
-                    resolve();
-                };
+                this.videoElement.onloadedmetadata = resolve;
+                this.cancelStart = resolve; // stopCamera(): metadata will never come
             });
 
+            if (cancelled()) return false;
             await this.videoElement.play();
+            if (cancelled()) return false;
 
             this.syncCanvasToVideo();
             // Phones rotate: the stream's dimensions change, so keep the
@@ -153,7 +177,7 @@ class PoseDetector {
             this.trackingState = 'searching';
             this.trackingMisses = 0;
             this.emitTrackingState();
-            this.detectFrame();
+            this.detectFrame(startId);
             
             console.log('Camera started');
             return true;
@@ -162,6 +186,7 @@ class PoseDetector {
             if (stream) {
                 stream.getTracks().forEach(track => track.stop());
             }
+            if (startId !== this.startId) return false;
             if (this.videoElement) {
                 this.videoElement.srcObject = null;
             }
@@ -193,7 +218,10 @@ class PoseDetector {
 
     stopCamera() {
         this.isRunning = false;
-        this.frameInFlight = false;
+        this.starting = null;
+        this.startId += 1;
+        if (this.cancelStart) this.cancelStart();
+        this.cancelStart = null;
         this.trackingState = 'stopped';
         this.trackingMisses = 0;
         this.emitTrackingState();
@@ -212,8 +240,9 @@ class PoseDetector {
         console.log('Camera stopped');
     }
 
-    async detectFrame() {
-        if (!this.isRunning) return;
+    // One loop per start: a loop from before a stop ends instead of joining the new one.
+    async detectFrame(startId) {
+        if (!this.isRunning || startId !== this.startId) return;
 
         const now = performance.now();
         const video = this.videoElement;
@@ -237,21 +266,26 @@ class PoseDetector {
             this.frameInFlight = true;
             this.lastVideoTime = video.currentTime;
             this.lastSentAt = now;
+            this.sent = { startId, width: video.videoWidth, height: video.videoHeight };
             try {
                 await this.pose.send({ image: this.videoElement });
             } catch (error) {
                 console.error('Pose detection failed for video frame:', error);
-                this.trackingState = 'error';
-                this.emitTrackingState();
+                if (startId === this.startId) {
+                    this.trackingState = 'error';
+                    this.emitTrackingState();
+                }
             } finally {
                 this.frameInFlight = false;
             }
         }
 
-        requestAnimationFrame(() => this.detectFrame());
+        requestAnimationFrame(() => this.detectFrame(startId));
     }
 
     onResults(results) {
+        // A late answer after the camera was stopped, or stopped and started again.
+        if (!this.isRunning || (this.sent && this.sent.startId !== this.startId)) return;
         // Calculate FPS
         const now = Date.now();
         this.fps = Math.round(1000 / Math.max(1, now - this.lastFrameTime));
@@ -307,7 +341,7 @@ class PoseDetector {
         // Solid backdrop behind the isolated person, replacing the
         // original background.
         ctx.globalCompositeOperation = 'destination-over';
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#101820';
         ctx.fillRect(0, 0, w, h);
 
         ctx.globalCompositeOperation = 'source-over';
@@ -363,7 +397,7 @@ class PoseDetector {
 
                 this.canvasCtx.beginPath();
                 this.canvasCtx.arc(x, y, 5, 0, 2 * Math.PI);
-                this.canvasCtx.fillStyle = '#00ff00';
+                this.canvasCtx.fillStyle = '#D3EBF9';
                 this.canvasCtx.fill();
             }
         });
@@ -381,7 +415,7 @@ class PoseDetector {
             [24, 26], [26, 28], // Right leg
         ];
 
-        this.canvasCtx.strokeStyle = '#00ff00';
+        this.canvasCtx.strokeStyle = '#D3EBF9';
         // Scale with the frame so lines aren't hairlines on big frames or
         // blobs on small ones.
         this.canvasCtx.lineWidth = Math.max(2, Math.round(this.canvasElement.width / 210));
@@ -433,10 +467,14 @@ class PoseDetector {
         return this.fps;
     }
 
-    // Camera frame size in pixels ({width: 0, height: 0} until the video has
-    // metadata). Landmark x/y are fractions of width/height, so angle maths
+    // Size in pixels of the frame the latest landmarks came from (the camera may
+    // have been turned since), or of the video before any; 0 x 0 until the video
+    // has metadata. Landmark x/y are fractions of width/height, so angle maths
     // needs it - see pose-aspect.js.
     getFrameSize() {
+        if (this.sent && this.sent.startId === this.startId && this.sent.width) {
+            return { width: this.sent.width, height: this.sent.height };
+        }
         const video = this.videoElement;
         return { width: (video && video.videoWidth) || 0, height: (video && video.videoHeight) || 0 };
     }
