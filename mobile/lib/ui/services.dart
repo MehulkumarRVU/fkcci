@@ -29,6 +29,25 @@ class AppServices {
     required this.speak,
   });
 
+  /// Percent of the on-phone model downloaded, null when no download is running. Kept here,
+  /// not in Settings: that screen is rebuilt on every visit while the download goes on.
+  final ValueNotifier<int?> modelDownload = ValueNotifier(null);
+  Future<void>? _download;
+
+  /// Downloads the on-phone model; a call during a running download joins it.
+  Future<void> downloadModel() => _download ??= _runDownload().whenComplete(() => _download = null);
+
+  Future<void> _runDownload() async {
+    modelDownload.value = 0;
+    try {
+      await for (final p in coach.local!.install()) {
+        modelDownload.value = p;
+      }
+    } finally {
+      modelDownload.value = null;
+    }
+  }
+
   Future<void> updateProfile(Profile p) async {
     await settings.saveProfile(p);
     profile.value = p;

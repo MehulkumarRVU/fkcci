@@ -26,6 +26,9 @@ abstract class LocalModel {
 class EdgeAiGemma implements LocalModel {
   static final _variant = LiteRtLmModels.gemma4E2bIt.generic;
   static const _file = 'gemma-4-E2B-it.litertlm';
+
+  /// The library names a model by its file name without the extension.
+  static const _modelId = 'gemma-4-E2B-it';
   static Future<void>? _ready;
 
   InferenceModel? _model;
@@ -39,10 +42,22 @@ class EdgeAiGemma implements LocalModel {
   @override
   int get downloadBytes => 2588147712;
 
+  /// The installation of our model, if any. It survives an app update (the
+  /// install record and file stay in app storage), so this finds a model
+  /// downloaded by an earlier build.
+  static Future<InstallationInfo?> _installation() async {
+    final all = await FlutterEdgeAi.listInstallations(type: ModelManagementType.inference);
+    for (final i in all) {
+      if (i.state == InstallationState.installed && (i.displayName == _modelId || i.files.contains(_file))) return i;
+    }
+    return null;
+  }
+
   @override
   Future<bool> isInstalled() async {
     await _init();
-    return FlutterEdgeAi.isModelInstalled(_file);
+    if (await _installation() != null) return true;
+    return await FlutterEdgeAi.isModelInstalled(_modelId) || await FlutterEdgeAi.isModelInstalled(_file);
   }
 
   @override
@@ -69,13 +84,19 @@ class EdgeAiGemma implements LocalModel {
     await _init();
     await _model?.close();
     _model = null;
-    await FlutterEdgeAi.uninstallModel(_file);
+    final i = await _installation();
+    await FlutterEdgeAi.uninstallModel(i?.installationId ?? _modelId);
   }
 
   @override
   Future<String> generate(String system, String prompt) async {
     await _init();
     // Text only, so a small context is enough; keeping the model loaded makes the next call fast.
+    // After an app restart or update the file is still installed but may not be active yet.
+    if (_model == null && !FlutterEdgeAi.hasActiveModel()) {
+      final i = await _installation();
+      if (i != null && !i.isActive) await FlutterEdgeAi.activateModel(i.installationId);
+    }
     final model = _model ??= await FlutterEdgeAi.getActiveModel(
       maxTokens: 2048,
       preferredBackend: PreferredBackend.gpu,

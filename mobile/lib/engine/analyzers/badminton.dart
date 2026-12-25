@@ -17,6 +17,9 @@ class BadmintonAnalyzer extends Analyzer {
       ];
 
   @override
+  bool hasTechniqueChecks(String skill) => !const {'Drop Shot', 'Defensive Block'}.contains(skill);
+
+  @override
   FrameResult analyzeFrame(Pose p, String skill, String level, String hand) {
     final feedback = <String>[];
     final angles = <String, double>{};

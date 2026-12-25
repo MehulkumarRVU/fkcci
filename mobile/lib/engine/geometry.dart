@@ -16,8 +16,12 @@ double angle(Landmark a, Landmark b, Landmark c) {
   return deg.isFinite ? deg : 0.0;
 }
 
-double? angleSafe(Landmark a, Landmark b, Landmark c) =>
-    defaultGate.isConfident(a) && defaultGate.isConfident(b) && defaultGate.isConfident(c) ? angle(a, b, c) : null;
+double? angleSafe(Landmark a, Landmark b, Landmark c) {
+  if (!(defaultGate.isConfident(a) && defaultGate.isConfident(b) && defaultGate.isConfident(c))) return null;
+  // Two joints at the same point have no angle (angle() says 0).
+  if ((a.x == b.x && a.y == b.y) || (c.x == b.x && c.y == b.y)) return null;
+  return angle(a, b, c);
+}
 
 double distance(Landmark a, Landmark b) {
   final dx = a.x - b.x, dy = a.y - b.y;

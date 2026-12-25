@@ -10,6 +10,9 @@ import 'table_tennis.dart';
 class SportInfo {
   final String key, name, icon;
   const SportInfo(this.key, this.name, this.icon);
+
+  /// Photo of a real person doing this sport (bundled; see assets/photos/CREDITS.md).
+  String get photo => 'assets/photos/$key.jpg';
 }
 
 const List<SportInfo> activeSports = [

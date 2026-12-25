@@ -2,9 +2,11 @@ import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocketcoach/engine/analyzers/registry.dart';
+import 'package:pocketcoach/engine/landmark.dart';
 import 'package:pocketcoach/engine/session.dart';
 import 'package:pocketcoach/pose/pose_source.dart';
 import 'package:pocketcoach/pose/replay_pose_source.dart';
+import 'package:pocketcoach/training/live_counter.dart';
 import 'package:pocketcoach/training/training_controller.dart';
 
 import '../engine/fixture.dart';
@@ -89,5 +91,52 @@ void main() {
     expect(ctrl.framesSeen, 5);
     expect(ctrl.cue, isNotNull);
     await ctrl.finish();
+  });
+
+  test('time without frames (paused, app in the background) is not counted', () async {
+    final c = sessionCase('gym');
+    final pose = framesOf(c).first.pose;
+    PoseFrame at(int ms) => PoseFrame(pose, const Size(1, 1), Duration(milliseconds: ms));
+    final ctrl = controllerFor(c, ReplayPoseSource(const []));
+    ctrl.handle(at(0));
+    ctrl.handle(at(500));
+    ctrl.pause();
+    ctrl.handle(at(30000));
+    ctrl.resume();
+    ctrl.handle(at(60000));
+    ctrl.handle(at(60500));
+    ctrl.handle(at(660500)); // ten minutes in another app: the camera sent nothing
+    ctrl.handle(at(661000));
+    expect(ctrl.elapsed, const Duration(milliseconds: 1500));
+    expect(ctrl.sampleTimes, [0, 0.5, 0.5, 1.0, 1.0, 1.5]);
+    await ctrl.finish();
+  });
+
+  test('a hidden joint does not count as a rep, live or in the summary', () {
+    const standing = {23: (0.5, 0.5), 25: (0.5, 0.7), 27: (0.5, 0.9)};
+    Pose pose(Map<int, (double, double)> joints) => [
+          for (var i = 0; i < 33; i++)
+            if (joints[i] case (final x, final y)) Landmark(x, y, 0, 0.9) else Landmark.missing,
+        ];
+    final up = pose(standing);
+    final hidden = pose({23: standing[23]!});
+    final down = pose({...standing, 25: (0.35, 0.68)});
+    int summary(List<Pose> frames) => analyzeSession(analyzerFor('gym'), frames, [for (var i = 0; i < frames.length; i++) i * 0.5],
+        'Squat Form', 'beginner', 'right').counters['estimated_reps']!;
+    int live(List<Pose> frames) {
+      final counter = LiveCounter('gym', 'Squat Form');
+      for (final f in frames) {
+        counter.update(f, analyzerFor('gym').analyzeFrameFull(f, 'Squat Form', 'beginner', 'right'));
+      }
+      return counter.count;
+    }
+
+    final collapsed = pose({...standing, 25: standing[23]!}); // knee placed exactly on the hip
+    for (final count in [summary, live]) {
+      expect(count([up, collapsed, up]), 0);
+      expect(count([up, hidden, up]), 0);
+      expect(count([up, down, up]), 1);
+      expect(count([up, down, hidden, up]), 1);
+    }
   });
 }

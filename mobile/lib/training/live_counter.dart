@@ -32,8 +32,9 @@ class LiveCounter {
       final push = isPushUpSkill(skill);
       final (down, up) = skill.toLowerCase().contains('push') ? (100.0, 150.0) : (140.0, 160.0);
       final a = push
-          ? angle(landmarkAt(pose, L.leftShoulder), landmarkAt(pose, L.leftElbow), landmarkAt(pose, L.leftWrist))
-          : angle(landmarkAt(pose, L.leftHip), landmarkAt(pose, L.leftKnee), landmarkAt(pose, L.leftAnkle));
+          ? angleSafe(landmarkAt(pose, L.leftShoulder), landmarkAt(pose, L.leftElbow), landmarkAt(pose, L.leftWrist))
+          : angleSafe(landmarkAt(pose, L.leftHip), landmarkAt(pose, L.leftKnee), landmarkAt(pose, L.leftAnkle));
+      if (a == null) return; // a hidden joint says nothing about the movement
       if (a < down && !_inDown) _inDown = true;
       if (a >= up && _inDown) {
         count++;

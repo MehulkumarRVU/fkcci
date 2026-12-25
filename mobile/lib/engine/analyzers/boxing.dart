@@ -17,6 +17,9 @@ class BoxingAnalyzer extends Analyzer {
       ];
 
   @override
+  bool hasTechniqueChecks(String skill) => !const {'Slip & Roll', 'Pivot Footwork', 'Combination Drills'}.contains(skill);
+
+  @override
   FrameResult analyzeFrame(Pose p, String skill, String level, String hand) {
     final feedback = <String>[];
     final angles = <String, double>{};

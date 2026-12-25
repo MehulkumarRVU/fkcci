@@ -18,6 +18,11 @@ abstract class PoseSource {
   Future<void> stop();
   Future<void> switchCamera() async {}
 
+  /// Pause and resume the source itself where that means something (a recorded video);
+  /// the live camera keeps streaming and the controller just ignores frames while paused.
+  void pause() {}
+  void resume() {}
+
   /// Releases everything (camera, detector). Called when the training screen closes.
   Future<void> dispose() => stop();
   bool get isFrontCamera => false;

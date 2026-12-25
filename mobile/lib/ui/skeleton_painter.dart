@@ -13,7 +13,7 @@ class SkeletonPainter extends CustomPainter {
   final Pose? pose;
   final Size space;
   final Color color;
-  SkeletonPainter(this.pose, this.space, {this.color = PC.signal});
+  SkeletonPainter(this.pose, this.space, {this.color = PC.ice});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -21,7 +21,7 @@ class SkeletonPainter extends CustomPainter {
     if (p == null || p.length < 33 || space.width <= 0 || space.height <= 0) return;
     Offset at(Landmark l) => Offset(l.x / space.width * size.width, l.y / space.height * size.height);
     final bone = Paint()
-      ..color = PC.line.withValues(alpha: 0.9)
+      ..color = PC.frost.withValues(alpha: 0.9)
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     for (final (a, b) in _edges) {

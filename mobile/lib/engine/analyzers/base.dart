@@ -12,6 +12,10 @@ abstract class Analyzer {
 
   List<String> get skills;
 
+  /// False for a skill that is offered but has no technique rules yet: its technique is
+  /// reported as not measured, never as a perfect 100.
+  bool hasTechniqueChecks(String skill) => true;
+
   /// One frame of rules; subclasses implement. Landmarks must be in frame units.
   FrameResult analyzeFrame(Pose pose, String skill, String level, String hand);
 
@@ -27,6 +31,10 @@ abstract class Analyzer {
       r.techniqueAccuracy = null;
       r.balanceScore = null;
       r.feedback = [unreliableFeedback];
+    } else if (!hasTechniqueChecks(skill)) {
+      // Only balance was measured, so the score is the balance score.
+      r.techniqueAccuracy = null;
+      r.score = r.balanceScore;
     }
     return r;
   }

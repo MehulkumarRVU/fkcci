@@ -18,7 +18,8 @@ const int minReactionFrames = 3;
       triggered = true;
       triggerIndex = i;
     } else if (triggered && s >= readyThreshold) {
-      gaps.add(useTs ? timestamps[i] - timestamps[triggerIndex] : (i - triggerIndex).toDouble());
+      final gap = useTs ? timestamps[i] - timestamps[triggerIndex] : (i - triggerIndex).toDouble();
+      if (gap.isFinite && gap >= 0) gaps.add(gap); // a broken clock measures nothing
       triggered = false;
     }
   }

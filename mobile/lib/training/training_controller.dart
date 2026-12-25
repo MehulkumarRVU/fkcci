@@ -22,6 +22,10 @@ class TrainingController extends ChangeNotifier {
   final PoseSource source;
   final String sport, skill, level, hand;
   final Duration sampleEvery;
+
+  /// A longer silence than this from the source isn't training: frames arrive many times a
+  /// second even with nobody in view, so the app was in the background.
+  static const _maxFrameGap = Duration(seconds: 3);
   final Analyzer analyzer;
   final LiveCounter counter;
 
@@ -55,18 +59,24 @@ class TrainingController extends ChangeNotifier {
 
   int get count => counter.count;
 
+  /// When each pose sample was taken, in seconds of training time.
+  @visibleForTesting
+  List<double> get sampleTimes => List.unmodifiable(_sampleTimes);
+
   Future<void> start() async {
     _sub ??= source.frames.listen(handle);
     await source.start();
   }
 
   void pause() {
+    source.pause();
     _paused = true;
     state = TrainingState.paused;
     notifyListeners();
   }
 
   void resume() {
+    source.resume();
     _paused = false;
     _lastTs = null; // paused time doesn't count
     state = TrainingState.stepIntoFrame;
@@ -78,7 +88,8 @@ class TrainingController extends ChangeNotifier {
     if (_paused) return;
     framesSeen++;
     final ts = frame.timestamp;
-    if (_lastTs != null && ts > _lastTs!) elapsed += ts - _lastTs!;
+    final gap = _lastTs == null ? Duration.zero : ts - _lastTs!;
+    if (gap > Duration.zero && gap <= _maxFrameGap) elapsed += gap;
     _lastTs = ts;
 
     final pose = frame.pose;
@@ -92,7 +103,7 @@ class TrainingController extends ChangeNotifier {
     if (_lastSampleTs == null || ts - _lastSampleTs! >= sampleEvery) {
       _lastSampleTs = ts;
       _samples.add(pose);
-      _sampleTimes.add(ts.inMicroseconds / 1e6);
+      _sampleTimes.add(elapsed.inMicroseconds / 1e6); // training time: pauses must not look like slow reactions
     }
 
     final smooth = _smoother.add(pose);

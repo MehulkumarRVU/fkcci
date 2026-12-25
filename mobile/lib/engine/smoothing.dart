@@ -50,14 +50,23 @@ List<Pose> smoothLandmarks(List<Pose> frames, {double alpha = 0.4}) {
   return out;
 }
 
-/// Outlier rejection (2.5 standard deviations) then EMA (alpha 0.3) over a score series.
-List<double> smoothSeries(List<double> values) {
-  if (values.length < 3) return List.of(values);
+/// Positions of the values [smoothSeries] keeps (within 2.5 standard deviations), so
+/// timestamps can be filtered the same way and stay paired with the smoothed scores.
+List<int> inlierIndices(List<double> values) {
+  final all = [for (var i = 0; i < values.length; i++) i];
+  if (values.length < 3) return all;
   final mean = values.reduce((a, b) => a + b) / values.length;
   final variance = values.map((v) => (v - mean) * (v - mean)).reduce((a, b) => a + b) / values.length;
   final std = math.sqrt(variance);
-  var cleaned = std > 0 ? values.where((v) => (v - mean).abs() <= outlierStdMultiplier * std).toList() : values;
-  if (cleaned.isEmpty) cleaned = values;
+  if (std <= 0) return all;
+  final kept = [for (final i in all) if ((values[i] - mean).abs() <= outlierStdMultiplier * std) i];
+  return kept.isEmpty ? all : kept;
+}
+
+/// Outlier rejection then EMA (alpha 0.3) over a score series.
+List<double> smoothSeries(List<double> values) {
+  if (values.length < 3) return List.of(values);
+  final cleaned = [for (final i in inlierIndices(values)) values[i]];
   var ema = cleaned.first;
   return [
     for (final v in cleaned) ema = emaAlpha * v + (1 - emaAlpha) * ema,

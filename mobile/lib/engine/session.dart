@@ -85,12 +85,21 @@ SessionResult analyzeSession(Analyzer analyzer, List<Pose> frames, List<double> 
   if (reliable.isEmpty) return insufficient('no_reliably_scored_frames');
 
   final scores = smoothSeries([for (final r in reliable) r.score!]);
-  final tech = smoothSeries([for (final r in reliable) r.techniqueAccuracy!]);
+  // Every frame has a technique score, or none does (Analyzer.hasTechniqueChecks).
+  final rawTech = [for (final r in reliable) ?r.techniqueAccuracy];
+  final tech = smoothSeries(rawTech);
   final bal = smoothSeries([for (final r in reliable) r.balanceScore!]);
-  final (reaction, reactionStatus) = measureReaction(tech, keptTs);
+  // Unscored frames and outliers were dropped above: drop their timestamps too, or the
+  // reaction gap falls back from seconds to counting frames.
+  final scoredTs = [
+    for (var i = 0; i < results.length && i < keptTs.length; i++)
+      if (results[i].score != null) keptTs[i],
+  ];
+  final techTs = [for (final i in inlierIndices(rawTech)) if (i < scoredTs.length) scoredTs[i]];
+  final (reaction, reactionStatus) = tech.isEmpty ? (null, 'not_measured') : measureReaction(tech, techTs);
   return SessionResult(
     overallScore: _mean(scores),
-    techniqueAccuracy: _mean(tech),
+    techniqueAccuracy: tech.isEmpty ? null : _mean(tech),
     balanceScore: _mean(bal),
     reactionScore: reaction,
     reactionStatus: reactionStatus,
@@ -126,8 +135,9 @@ Map<String, int> _counters(Analyzer analyzer, List<Pose> frames, String skill, S
     var inDown = false;
     for (final f in frames) {
       final a = push
-          ? angle(landmarkAt(f, L.leftShoulder), landmarkAt(f, L.leftElbow), landmarkAt(f, L.leftWrist))
-          : angle(landmarkAt(f, L.leftHip), landmarkAt(f, L.leftKnee), landmarkAt(f, L.leftAnkle));
+          ? angleSafe(landmarkAt(f, L.leftShoulder), landmarkAt(f, L.leftElbow), landmarkAt(f, L.leftWrist))
+          : angleSafe(landmarkAt(f, L.leftHip), landmarkAt(f, L.leftKnee), landmarkAt(f, L.leftAnkle));
+      if (a == null) continue; // a hidden joint says nothing about the movement
       if (a < down && !inDown) inDown = true;
       if (a >= up && inDown) {
         reps++;

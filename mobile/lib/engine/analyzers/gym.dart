@@ -18,6 +18,9 @@ class GymAnalyzer extends Analyzer {
   List<String> get skills => const ['Squat Form', 'Push-Up Form', 'Rep Counting'];
 
   @override
+  bool hasTechniqueChecks(String skill) => skill != 'Rep Counting';
+
+  @override
   FrameResult analyzeFrame(Pose p, String skill, String level, String hand) {
     final feedback = <String>[];
     final angles = <String, double>{};
